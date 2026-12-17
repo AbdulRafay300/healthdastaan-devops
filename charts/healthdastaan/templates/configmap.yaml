@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hd-devops-runtime
+  labels:
+    app.kubernetes.io/part-of: hd-devops
+data:
+  APP_VERSION: {{ .Values.appVersion | quote }}
+  AI_SERVICE_URL: "http://hd-devops-ai:8000"
+  HAPI_FHIR_BASE_URL: "http://hd-devops-fhir:8080/fhir"
+  S3_ENDPOINT: "http://hd-devops-minio:9000"
+  S3_REGION: "us-east-1"
+  S3_BUCKET_NAME: "hd-devops-docs"
+  S3_USE_SSL: "false"
+  FRONTEND_URL: "http://localhost:8088"
+  WEB_PUBLIC_ORIGIN: "http://localhost:8088"
+  INTERNAL_API_BASE_URL: "http://hd-devops-backend:3000/v1"
+  CORS_ALLOWED_ORIGINS: "http://localhost:8088,http://admin.localhost:8088,http://mobile.localhost:8088"

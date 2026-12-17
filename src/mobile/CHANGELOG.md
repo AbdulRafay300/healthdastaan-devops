@@ -2,6 +2,10 @@
 
 # Mobile changelog
 
+## 2026-12-17
+
+- Allow the isolated DevOps Kind loopback API origin on port 8088 for dev only; keep HTTP rejected for staging and production. Added positive and negative `AppConfig` checks.
+
 ## 2026-12-15
 
 - Fixed Home `"Find doctors"` subtitle (removed `"Planned – not available yet"`), `DoctorDetailScreen` booking confirmation return/spacing and `_submitting` reset, added `"View my appointments"` + `"Done"` buttons on `TestPaymentSheet`, and added `"View Past"` refund guidance on appointment cancellation.

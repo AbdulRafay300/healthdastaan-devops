@@ -2,7 +2,7 @@
 
 # Mobile local development
 
-For the DevOps repository, use the [root Docker stack](../../../docker/README.md) in place of a sibling checkout. The browser demo is at `http://localhost:4003` and sends requests to the loopback API alias at `http://localhost:3000/v1`.
+For the DevOps repository, use the [root Docker stack](../../../docker/README.md) in place of a sibling checkout. The browser demo is at `http://localhost:4003` and sends requests to the loopback API alias at `http://localhost:3000/v1`. The isolated Kind profile serves the Flutter browser demo at `http://mobile.localhost:8088` and uses `http://localhost:8088/v1`; this HTTP origin is accepted only with `ENV_NAME=dev`.
 
 From the sibling backend checkout, configure its local environment from the example and run `docker compose up --build`. Backend Compose defines PostgreSQL, MinIO, an AI service and the NestJS backend. Check `http://localhost:3000/v1/health` before launching the app.
 

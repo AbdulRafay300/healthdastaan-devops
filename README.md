@@ -22,6 +22,10 @@ Open the web portal at http://localhost:4001, admin at http://localhost:4002, or
 
 See [Docker setup and verification](docker/README.md) for ports, synthetic accounts, isolation, persistence, and future image tags. See the [Phase 2 evidence register](docs/phase-2.md) for verification status.
 
+## Local Kubernetes deployment
+
+Task 2.3 uses a dedicated Kind cluster and the reusable Helm chart. It does not replace or stop the Docker Compose stack. See the [Kubernetes deployment guide](docs/kubernetes.md) for prerequisites, secret handling, URLs, verification commands, and current limitations. Run `.\scripts\Deploy-Kind.ps1` to create or update only the `hd-devops` Kind cluster.
+
 ## Planned DevOps Stack
 
 - Docker and Docker Compose

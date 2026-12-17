@@ -39,6 +39,8 @@ See the [Task 2.2 verification record](../evidence/phase-2-task-2.2.md) for exec
 - [ ] Apply ConfigMaps and runtime Kubernetes Secrets without storing secret values in Git. Use separate service credentials and restrict access. Keep database, admin internals and metrics endpoints private.
 - [ ] Verify application rollout capacity, readiness and graceful shutdown. Use rolling updates with no unavailable replicas for the public path. Isolate schema migration from replica startup, run it once and verify compatibility with the previous release. Prove rollback and continuity from outside the cluster.
 
+Task 2.3 local implementation and verification are recorded in the [Kubernetes evidence report](../evidence/phase-2-task-2.3.md). The isolated three-node Kind cluster currently has all application replicas ready, private stateful services with bound PVCs, completed migration and storage setup Jobs, and Traefik ingress on loopback port 8088. External API/frontend/authentication, storage persistence after pod recreation, and a zero-failure upgrade/rollback probe were exercised. AWS K3s deployment, GHCR publishing, automated CI/CD, and public evaluator access remain future work.
+
 ## 2.4 and 2.5 Delivery and live evaluation
 
 - [ ] Add .github/workflows/cicd.yml with PR checks and a push-to-main trigger for reviewed merges. Run lint, unit tests, image builds and Trivy or Docker Scout. Only successful trusted main runs can publish and deploy. Keep deploy credentials out of untrusted PR jobs.

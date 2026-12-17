@@ -1,0 +1,63 @@
+namespace: hd-devops
+appVersion: "1.0.0"
+jobRevision: "2"
+imagePullPolicy: Never
+storageClassName: ""
+ingress:
+  enabled: true
+  className: traefik
+  host: localhost
+  adminHost: admin.localhost
+  mobileHost: mobile.localhost
+images:
+  backend: { repository: hd-devops-backend, tag: "1.0.0" }
+  ai: { repository: hd-devops-ai, tag: "1.0.0" }
+  web: { repository: hd-devops-web, tag: "1.0.0" }
+  admin: { repository: hd-devops-admin, tag: "kind-1.0.0" }
+  mobile: { repository: hd-devops-mobile-web, tag: "kind-1.0.0" }
+  postgres: { repository: hd-devops-postgres, tag: "1.0.0" }
+  migrate: { repository: hd-devops-db-migrate, tag: "1.0.0" }
+  minio: { repository: hd-devops-minio, tag: "1.0.0" }
+  minioInit: { repository: hd-devops-minio-init, tag: "1.0.0" }
+  fhir: { repository: hd-devops-fhir, tag: "1.0.0" }
+secrets:
+  bootstrap: hd-devops-db-bootstrap
+  migration: hd-devops-db-migration
+  backend: hd-devops-backend-runtime
+  minioRoot: hd-devops-minio-root
+  minioApp: hd-devops-minio-app
+replicas:
+  backend: 2
+  ai: 2
+  web: 2
+  admin: 2
+  mobile: 2
+resources:
+  backend:
+    requests: { cpu: 250m, memory: 384Mi }
+    limits: { cpu: "1", memory: 768Mi }
+  ai:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 192Mi }
+  web:
+    requests: { cpu: 150m, memory: 192Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  admin:
+    requests: { cpu: 150m, memory: 192Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  mobile:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 128Mi }
+  postgres:
+    requests: { cpu: 200m, memory: 256Mi }
+    limits: { cpu: "1", memory: 1Gi }
+  minio:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  fhir:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { cpu: "1", memory: 1280Mi }
+persistence:
+  postgres: 5Gi
+  minio: 2Gi
+  fhir: 2Gi

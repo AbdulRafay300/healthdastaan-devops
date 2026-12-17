@@ -1,6 +1,12 @@
 # Mobile C1 requirements traceability
 
-Reviewed 2026-12-12 against backend `development` at `818a6d8`. This matrix records mobile coverage. Backend rollout and device verification are tracked separately.
+## DevOps local Kind endpoint (2026-12-17)
+
+| Requirement | Mobile implementation | Evidence and remaining verification |
+| --- | --- | --- |
+| Local development transport | `AppConfig` permits the isolated `localhost:8088` HTTP ingress only when `ENV_NAME=dev`; HTTPS remains required otherwise. | `test/core/config/app_config_test.dart`: dev endpoint accepted and staging endpoint rejected. Task evidence: [Phase 2 Task 2.3](../../../evidence/phase-2-task-2.3.md). This browser web build remains a synthetic local demonstration, not a patient-care deployment. |
+
+Reviewed 2026-12-17 against backend `development` at `818a6d8`. This matrix records mobile coverage. Backend rollout and device verification are tracked separately.
 
 | Requirement | Mobile implementation | Evidence and remaining verification |
 | --- | --- | --- |

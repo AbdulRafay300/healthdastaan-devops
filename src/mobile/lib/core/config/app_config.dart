@@ -23,11 +23,13 @@ class AppConfig {
     }
 
     final uri = Uri.tryParse(apiBaseUrl);
+    // Port 8088 is the isolated Kind ingress used by this DevOps repository.
+    // Keep both HTTP exceptions restricted to a development loopback origin.
     final isDevLoopback =
         environment.isDev &&
         uri?.scheme == 'http' &&
         (uri?.host == '10.0.2.2' || uri?.host == 'localhost') &&
-        uri?.port == 3000;
+        (uri?.port == 3000 || uri?.port == 8088);
     if (uri == null ||
         uri.host.isEmpty ||
         uri.userInfo.isNotEmpty ||
@@ -35,7 +37,7 @@ class AppConfig {
         uri.hasFragment ||
         (uri.scheme != 'https' && !isDevLoopback)) {
       throw StateError(
-        'API_BASE_URL must use HTTPS or the dev loopback gateway on port 3000.',
+        'API_BASE_URL must use HTTPS or an approved dev loopback gateway.',
       );
     }
 

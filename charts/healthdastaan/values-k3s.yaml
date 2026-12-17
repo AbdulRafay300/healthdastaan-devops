@@ -1,0 +1,13 @@
+# Future K3s profile. Supply a trusted registry and managed StorageClass at deploy time.
+imagePullPolicy: IfNotPresent
+images:
+  backend: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-backend, tag: "sha-REPLACE_WITH_COMMIT" }
+  ai: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-ai, tag: "sha-REPLACE_WITH_COMMIT" }
+  web: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-web, tag: "sha-REPLACE_WITH_COMMIT" }
+  admin: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-admin, tag: "sha-REPLACE_WITH_COMMIT" }
+  mobile: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-mobile-web, tag: "sha-REPLACE_WITH_COMMIT" }
+  postgres: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-postgres, tag: "sha-REPLACE_WITH_COMMIT" }
+  migrate: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-db-migrate, tag: "sha-REPLACE_WITH_COMMIT" }
+  minio: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-minio, tag: "sha-REPLACE_WITH_COMMIT" }
+  minioInit: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-minio-init, tag: "sha-REPLACE_WITH_COMMIT" }
+  fhir: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-fhir, tag: "sha-REPLACE_WITH_COMMIT" }

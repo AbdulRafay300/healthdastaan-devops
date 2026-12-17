@@ -65,3 +65,5 @@ Run the last command in place of the preceding verifier if testing persistence. 
 Compose tags local images `hd-devops-<service>:1.0.0`. For a future GHCR build, set `HD_IMAGE_PREFIX=ghcr.io/abdulrafay300/healthdastaan-devops` and `HD_IMAGE_TAG=sha-<full-commit-sha>`, yielding names such as `ghcr.io/abdulrafay300/healthdastaan-devops-backend:sha-<full-commit-sha>`. Use `HD_APP_VERSION` for the semver presented by the API and AI service. Build arguments contain only public endpoints and locale settings.
 
 A future Kubernetes workload can use the same application entrypoints and health endpoints with runtime environment variables populated from Kubernetes Secrets, its own DNS, and a single migration job. Keep privileged initialization credentials outside application pods. Configure the public endpoints and TLS at deployment, including the Flutter build-time API origin. This local configuration targets Docker Desktop Linux x86-64.
+
+The [Kind and Helm guide](../docs/kubernetes.md) documents the separate local Kubernetes cluster and its port 8088 ingress. Compose ports and resources are left in place when the Kind deployment is started.

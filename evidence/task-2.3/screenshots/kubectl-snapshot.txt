@@ -1,0 +1,68 @@
+COMMAND: kubectl config current-context
+
+kind-hd-devops
+
+COMMAND: kubectl get nodes -o wide
+
+NAME                      STATUS   ROLES           AGE   VERSION    INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION                      CONTAINER-RUNTIME
+hd-devops-control-plane   Ready    control-plane   39m   v1.34.11   172.25.0.4    <none>        Debian GNU/Linux 13 (trixie)   6.6.114.1-microsoft-standard-WSL2   containerd://2.3.4
+hd-devops-worker          Ready    <none>          42m   v1.34.11   172.25.0.2    <none>        Debian GNU/Linux 13 (trixie)   6.6.114.1-microsoft-standard-WSL2   containerd://2.3.4
+hd-devops-worker2         Ready    <none>          42m   v1.34.11   172.25.0.3    <none>        Debian GNU/Linux 13 (trixie)   6.6.114.1-microsoft-standard-WSL2   containerd://2.3.4
+
+COMMAND: kubectl -n hd-devops get deploy,sts,job,pods,pvc -o wide
+
+NAME                                READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                            SELECTOR
+deployment.apps/hd-devops-admin     2/2     2            2           30m   admin        hd-devops-admin:kind-1.0.0        app.kubernetes.io/name=hd-devops-admin
+deployment.apps/hd-devops-ai        2/2     2            2           30m   ai           hd-devops-ai:1.0.0                app.kubernetes.io/name=hd-devops-ai
+deployment.apps/hd-devops-backend   2/2     2            2           30m   backend      hd-devops-backend:1.0.0           app.kubernetes.io/name=hd-devops-backend
+deployment.apps/hd-devops-mobile    2/2     2            2           30m   mobile       hd-devops-mobile-web:kind-1.0.0   app.kubernetes.io/name=hd-devops-mobile
+deployment.apps/hd-devops-web       2/2     2            2           30m   web          hd-devops-web:1.0.0               app.kubernetes.io/name=hd-devops-web
+
+NAME                                  READY   AGE   CONTAINERS   IMAGES
+statefulset.apps/hd-devops-fhir       1/1     30m   fhir         hd-devops-fhir:1.0.0
+statefulset.apps/hd-devops-minio      1/1     30m   minio        hd-devops-minio:1.0.0
+statefulset.apps/hd-devops-postgres   1/1     30m   postgres     hd-devops-postgres:1.0.0
+
+NAME                                      STATUS     COMPLETIONS   DURATION   AGE   CONTAINERS                  IMAGES                       SELECTOR
+job.batch/hd-devops-db-migrate-1-0-0      Complete   1/1           25s        30m   migrate-and-seed            hd-devops-db-migrate:1.0.0   batch.kubernetes.io/controller-uid=802dcd1b-79e4-46db-8704-0660f77b3596
+job.batch/hd-devops-minio-init-1-0-0-r2   Complete   1/1           10s        26m   initialize-private-bucket   hd-devops-minio-init:1.0.0   batch.kubernetes.io/controller-uid=1b070873-c5de-40c5-a7a1-e1f965e0efa5
+
+NAME                                      READY   STATUS      RESTARTS   AGE   IP            NODE                NOMINATED NODE   READINESS GATES
+pod/hd-devops-admin-7bc9548db4-fjmd8      1/1     Running     0          30m   10.244.1.6    hd-devops-worker    <none>           <none>
+pod/hd-devops-admin-7bc9548db4-rxxng      1/1     Running     0          30m   10.244.2.7    hd-devops-worker2   <none>           <none>
+pod/hd-devops-ai-5d87645d7c-4gpng         1/1     Running     0          30m   10.244.2.3    hd-devops-worker2   <none>           <none>
+pod/hd-devops-ai-5d87645d7c-kg747         1/1     Running     0          30m   10.244.1.5    hd-devops-worker    <none>           <none>
+pod/hd-devops-backend-d9575dbbf-bbgsz     1/1     Running     0          26m   10.244.1.14   hd-devops-worker    <none>           <none>
+pod/hd-devops-backend-d9575dbbf-tstnj     1/1     Running     0          26m   10.244.2.15   hd-devops-worker2   <none>           <none>
+pod/hd-devops-db-migrate-1-0-0-5gkzn      0/1     Completed   0          30m   10.244.2.8    hd-devops-worker2   <none>           <none>
+pod/hd-devops-fhir-0                      1/1     Running     0          30m   10.244.1.10   hd-devops-worker    <none>           <none>
+pod/hd-devops-minio-0                     1/1     Running     0          20m   10.244.2.18   hd-devops-worker2   <none>           <none>
+pod/hd-devops-minio-init-1-0-0-r2-vhjwq   0/1     Completed   0          26m   10.244.1.13   hd-devops-worker    <none>           <none>
+pod/hd-devops-mobile-fbb7986dd-g6qzq      1/1     Running     0          21m   10.244.2.16   hd-devops-worker2   <none>           <none>
+pod/hd-devops-mobile-fbb7986dd-qznnv      1/1     Running     0          20m   10.244.1.15   hd-devops-worker    <none>           <none>
+pod/hd-devops-postgres-0                  1/1     Running     0          20m   10.244.2.19   hd-devops-worker2   <none>           <none>
+pod/hd-devops-web-57c6b54f4f-hgtjf        1/1     Running     0          30m   10.244.1.4    hd-devops-worker    <none>           <none>
+pod/hd-devops-web-57c6b54f4f-nxngc        1/1     Running     0          30m   10.244.2.5    hd-devops-worker2   <none>           <none>
+
+NAME                                              STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE   VOLUMEMODE
+persistentvolumeclaim/data-hd-devops-fhir-0       Bound    pvc-1f14da98-f5fb-49f7-b95f-c31e0fa0e307   2Gi        RWO            standard       <unset>                 30m   Filesystem
+persistentvolumeclaim/data-hd-devops-minio-0      Bound    pvc-62c5febc-200c-49cf-b23c-9dacf8f4d3b2   2Gi        RWO            standard       <unset>                 30m   Filesystem
+persistentvolumeclaim/data-hd-devops-postgres-0   Bound    pvc-283ffe01-74af-47bc-a02e-88c9ca9d3afd   5Gi        RWO            standard       <unset>                 30m   Filesystem
+
+COMMAND: kubectl -n hd-devops get services,ingress -o wide
+
+NAME                                  TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE   SELECTOR
+service/hd-devops-admin               ClusterIP   10.96.208.72    <none>        3000/TCP   30m   app.kubernetes.io/name=hd-devops-admin
+service/hd-devops-ai                  ClusterIP   10.96.88.25     <none>        8000/TCP   30m   app.kubernetes.io/name=hd-devops-ai
+service/hd-devops-backend             ClusterIP   10.96.253.241   <none>        3000/TCP   30m   app.kubernetes.io/name=hd-devops-backend
+service/hd-devops-fhir                ClusterIP   10.96.222.134   <none>        8080/TCP   30m   app.kubernetes.io/name=hd-devops-fhir
+service/hd-devops-minio               ClusterIP   10.96.87.82     <none>        9000/TCP   30m   app.kubernetes.io/name=hd-devops-minio
+service/hd-devops-mobile              ClusterIP   10.96.99.84     <none>        8080/TCP   30m   app.kubernetes.io/name=hd-devops-mobile
+service/hd-devops-postgres            ClusterIP   10.96.188.116   <none>        5432/TCP   30m   app.kubernetes.io/name=hd-devops-postgres
+service/hd-devops-postgres-headless   ClusterIP   None            <none>        5432/TCP   30m   app.kubernetes.io/name=hd-devops-postgres
+service/hd-devops-web                 ClusterIP   10.96.53.187    <none>        3000/TCP   30m   app.kubernetes.io/name=hd-devops-web
+
+NAME                                          CLASS     HOSTS              ADDRESS   PORTS   AGE
+ingress.networking.k8s.io/hd-devops-admin     traefik   admin.localhost              80      30m
+ingress.networking.k8s.io/hd-devops-mobile    traefik   mobile.localhost             80      30m
+ingress.networking.k8s.io/hd-devops-web-api   traefik   localhost                    80      30m

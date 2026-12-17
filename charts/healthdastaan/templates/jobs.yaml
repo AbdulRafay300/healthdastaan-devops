@@ -1,0 +1,131 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: hd-devops-db-migrate-{{ .Values.images.migrate.tag | replace "." "-" | replace ":" "-" }}
+  labels:
+    app.kubernetes.io/part-of: hd-devops
+    app.kubernetes.io/component: migration
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 1800
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: hd-devops
+        app.kubernetes.io/component: migration
+        app.kubernetes.io/name: hd-devops-db-migrate
+    spec:
+      restartPolicy: Never
+      serviceAccountName: hd-devops-app
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        - name: wait-for-postgres
+          image: "{{ .Values.images.postgres.repository }}:{{ .Values.images.postgres.tag }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          command: ["sh", "-ec", "until pg_isready -h hd-devops-postgres -U hd_devops_migrate -d hd_devops; do sleep 3; done"]
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { cpu: 100m, memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+      containers:
+        - name: migrate-and-seed
+          image: "{{ .Values.images.migrate.repository }}:{{ .Values.images.migrate.tag }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          env:
+            - name: PGHOST
+              value: hd-devops-postgres
+            - name: PGDATABASE
+              value: hd_devops
+            - name: PGUSER
+              value: hd_devops_migrate
+          volumeMounts:
+            - { name: migration-secrets, mountPath: /run/secrets, readOnly: true }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: "1", memory: 1Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+      volumes:
+        - name: migration-secrets
+          secret:
+            secretName: {{ .Values.secrets.migration }}
+            defaultMode: 0440
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: hd-devops-minio-init-{{ .Values.images.minioInit.tag | replace "." "-" | replace ":" "-" }}-r{{ .Values.jobRevision }}
+  labels:
+    app.kubernetes.io/part-of: hd-devops
+    app.kubernetes.io/component: storage-init
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: hd-devops
+        app.kubernetes.io/component: storage-init
+        app.kubernetes.io/name: hd-devops-minio-init
+    spec:
+      restartPolicy: Never
+      serviceAccountName: hd-devops-app
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        - name: wait-for-minio
+          image: "{{ .Values.images.minio.repository }}:{{ .Values.images.minio.tag }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          command: ["/usr/local/bin/busybox", "sh", "-ec", "until /usr/local/bin/busybox wget -q -O /dev/null http://hd-devops-minio:9000/minio/health/ready; do sleep 3; done"]
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { cpu: 100m, memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+      containers:
+        - name: initialize-private-bucket
+          image: "{{ .Values.images.minioInit.repository }}:{{ .Values.images.minioInit.tag }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          volumeMounts:
+            - { name: init-secrets, mountPath: /run/secrets, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+          resources:
+            requests: { cpu: 25m, memory: 64Mi }
+            limits: { cpu: 200m, memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+      volumes:
+        - name: tmp
+          emptyDir: { medium: Memory, sizeLimit: 16Mi }
+        - name: init-secrets
+          projected:
+            defaultMode: 0440
+            sources:
+              - secret:
+                  name: {{ .Values.secrets.minioRoot }}
+                  items:
+                    - { key: minio_root_user, path: minio_root_user }
+                    - { key: minio_root_password, path: minio_root_password }
+              - secret:
+                  name: {{ .Values.secrets.minioApp }}
+                  items:
+                    - { key: s3_user, path: s3_user }
+                    - { key: s3_password, path: s3_password }

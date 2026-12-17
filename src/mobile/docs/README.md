@@ -12,12 +12,13 @@
 | [Architecture](ARCHITECTURE.md) | Current | 2026-12-14 |
 | [Design implementation](DESIGN_IMPLEMENTATION.md) | Current | 2026-12-14 |
 | [Decisions](DECISIONS.md) | Current | 2026-12-14 |
-| [Security decisions](SECURITY_DECISIONS.md) | Current | 2026-12-13 |
-| [Mobile requirements traceability](REQUIREMENTS_TRACEABILITY_MATRIX.md) | Current | 2026-12-12 |
+| [Security decisions](SECURITY_DECISIONS.md) | Current | 2026-12-17 |
+| [Mobile requirements traceability](REQUIREMENTS_TRACEABILITY_MATRIX.md) | Current | 2026-12-17 |
 | [Mobile defects](DEFECTS.md) | Current | 2026-12-14 |
-| [Deployment](DEPLOYMENT.md) | Current | 2026-12-06 |
-| [Local development](LOCAL_DEVELOPMENT.md) | Current | 2026-12-13 |
-| [Changelog](../CHANGELOG.md) | Current | 2026-12-15 |
+| [Deployment](DEPLOYMENT.md) | Current | 2026-12-17 |
+| [Local development](LOCAL_DEVELOPMENT.md) | Current | 2026-12-17 |
+| [2026-12-17 test report](reports/TEST_REPORT_2026-12-17.md) | Current | 2026-12-17 |
+| [Changelog](../CHANGELOG.md) | Current | 2026-12-17 |
 | [Archive](archive) | Historical | 2026-12-05 |
 
 [Backend documentation hub](https://github.com/aabdulrafay/healthdastaanbackend/blob/development/docs/README.md)

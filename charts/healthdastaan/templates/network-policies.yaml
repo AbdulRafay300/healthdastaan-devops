@@ -1,0 +1,167 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hd-devops-default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hd-devops-allow-traefik-to-public-apps
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hd-devops-web
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - { protocol: TCP, port: 3000 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hd-devops-allow-admin-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hd-devops-admin
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - { protocol: TCP, port: 3000 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hd-devops-allow-mobile-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hd-devops-mobile
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - { protocol: TCP, port: 8080 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hd-devops-allow-backend-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hd-devops-backend
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hd-devops-web
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hd-devops-admin
+      ports:
+        - { protocol: TCP, port: 3000 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hd-devops-allow-database-clients
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hd-devops-postgres
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hd-devops-backend
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hd-devops-db-migrate
+      ports:
+        - { protocol: TCP, port: 5432 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hd-devops-allow-backend-integrations
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hd-devops-ai
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hd-devops-backend
+      ports:
+        - { protocol: TCP, port: 8000 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hd-devops-allow-fhir
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hd-devops-fhir
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hd-devops-backend
+      ports:
+        - { protocol: TCP, port: 8080 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hd-devops-allow-minio
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hd-devops-minio
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hd-devops-backend
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hd-devops-minio-init
+      ports:
+        - { protocol: TCP, port: 9000 }

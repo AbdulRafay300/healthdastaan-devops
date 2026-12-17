@@ -1,0 +1,185 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-hd-primary: var(--hd-color-primary);
+  --color-hd-primary-foreground: var(--hd-color-primary-foreground);
+  --color-hd-secondary: var(--hd-color-secondary);
+  --color-hd-secondary-foreground: var(--hd-color-secondary-foreground);
+  --color-hd-accent: var(--hd-color-accent);
+  --color-hd-accent-foreground: var(--hd-color-accent-foreground);
+  --color-hd-background: var(--hd-color-background);
+  --color-hd-surface: var(--hd-color-surface);
+  --color-hd-surface-muted: var(--hd-color-surface-muted);
+  --color-hd-border: var(--hd-color-border);
+  --color-hd-text-primary: var(--hd-color-text-primary);
+  --color-hd-text-secondary: var(--hd-color-text-secondary);
+  --color-hd-text-disabled: var(--hd-color-text-disabled);
+  --color-hd-focus-ring: var(--hd-color-focus-ring);
+  --color-hd-success: var(--hd-color-success);
+  --color-hd-success-background: var(--hd-color-success-background);
+  --color-hd-warning: var(--hd-color-warning);
+  --color-hd-warning-background: var(--hd-color-warning-background);
+  --color-hd-danger: var(--hd-color-danger);
+  --color-hd-danger-background: var(--hd-color-danger-background);
+  --color-hd-info: var(--hd-color-info);
+  --color-hd-info-background: var(--hd-color-info-background);
+  --color-hd-destructive-fill: var(--hd-color-destructive-fill);
+  --color-hd-destructive-foreground: var(--hd-color-destructive-foreground);
+  --text-hd-display: var(--hd-text-display);
+  --text-hd-display--line-height: 56px;
+  --text-hd-display--font-weight: 800;
+  --text-hd-h1: var(--hd-text-h1);
+  --text-hd-h1--line-height: 40px;
+  --text-hd-h1--font-weight: 700;
+  --text-hd-h2: var(--hd-text-h2);
+  --text-hd-h2--line-height: 32px;
+  --text-hd-h2--font-weight: 700;
+  --text-hd-h3: var(--hd-text-h3);
+  --text-hd-h3--line-height: 28px;
+  --text-hd-h3--font-weight: 600;
+  --text-hd-body: var(--hd-text-body);
+  --text-hd-body--line-height: 24px;
+  --text-hd-body--font-weight: 400;
+  --text-hd-body-small: var(--hd-text-body-small);
+  --text-hd-body-small--line-height: 20px;
+  --text-hd-body-small--font-weight: 400;
+  --text-hd-caption: var(--hd-text-caption);
+  --text-hd-caption--line-height: 16px;
+  --text-hd-caption--font-weight: 400;
+  --text-hd-label: var(--hd-text-label);
+  --text-hd-label--line-height: 20px;
+  --text-hd-label--font-weight: 600;
+  --spacing-hd-0: var(--hd-spacing-0);
+  --spacing-hd-4: var(--hd-spacing-4);
+  --spacing-hd-8: var(--hd-spacing-8);
+  --spacing-hd-12: var(--hd-spacing-12);
+  --spacing-hd-16: var(--hd-spacing-16);
+  --spacing-hd-20: var(--hd-spacing-20);
+  --spacing-hd-24: var(--hd-spacing-24);
+  --spacing-hd-28: var(--hd-spacing-28);
+  --spacing-hd-32: var(--hd-spacing-32);
+  --spacing-hd-40: var(--hd-spacing-40);
+  --spacing-hd-48: var(--hd-spacing-48);
+  --spacing-hd-56: var(--hd-spacing-56);
+  --spacing-hd-64: var(--hd-spacing-64);
+  --radius-hd-none: var(--hd-radius-none);
+  --radius-hd-small: var(--hd-radius-small);
+  --radius-hd-medium: var(--hd-radius-medium);
+  --radius-hd-large: var(--hd-radius-large);
+  --radius-hd-xlarge: var(--hd-radius-xlarge);
+  --radius-hd-pill: var(--hd-radius-pill);
+  --radius-hd-field: var(--hd-radius-field);
+  --spacing-hd-target: var(--hd-spacing-target);
+  --shadow-hd-none: var(--hd-shadow-none);
+  --shadow-hd-raised: var(--hd-shadow-raised);
+  --shadow-hd-floating: var(--hd-shadow-floating);
+  --shadow-hd-overlay: var(--hd-shadow-overlay);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-jakarta), var(--font-sans), sans-serif;
+  background-color: var(--hd-color-background);
+  color: var(--hd-color-text-primary);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Custom Scrollbar for sleek clinical dashboard look */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--hd-color-border);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--hd-color-primary);
+}
+
+/* Apple-style Clinical Glow & Glass Utilities */
+.clinical-glow-cyan {
+  box-shadow: var(--hd-shadow-floating);
+}
+
+.clinical-glow-blue {
+  box-shadow: var(--hd-shadow-floating);
+}
+
+.clinical-glass {
+  background: var(--hd-color-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--hd-color-border);
+}
+
+.apple-glass-card {
+  background: var(--hd-color-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--hd-color-border);
+  box-shadow: var(--hd-shadow-floating);
+}
+
+/* Apple-style Smooth Shimmer & Breathing Animations */
+@keyframes shimmer-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.animate-shimmer-slide {
+  animation: shimmer-slide 2.2s var(--hd-ease-standard) infinite;
+}
+
+@keyframes gentle-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(1.05);
+  }
+}
+
+.animate-gentle-breathe {
+  animation: gentle-breathe 3.5s ease-in-out infinite;
+}
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--hd-color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0ms !important;
+    transition-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

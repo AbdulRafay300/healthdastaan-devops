@@ -1,0 +1,22 @@
+> Status: Current | Last updated: 2026-12-05
+
+# Web deployment
+
+Use Node 22 as pinned by the Dockerfile. Start the backend separately, copy [.env.example](../.env.example) to `.env.local`, and run `npm run dev -- --port 3001`.
+
+| Variable                     | Use                                                                                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `INTERNAL_API_BASE_URL`      | BFF server upstream. Use `http://localhost:3000` locally or `http://backend:3000` on the Compose network.                                  |
+| `NEXT_PUBLIC_API_BASE_URL`   | Browser-visible upstream for the public status probe and server fallback when the internal URL is unset. Set it at build time.             |
+| `NEXT_PUBLIC_DEFAULT_LOCALE` | Declared public config and Docker build argument. The next-intl request configuration currently defaults to English and reads `hd_locale`. |
+| `NODE_ENV`                   | Selects runtime behavior and API URL defaults. Docker sets production.                                                                     |
+
+Use `npm run build` and `npm start` for a Node deployment. [Dockerfile](../Dockerfile) builds standalone Next output and runs `node server.js` as a non-root user, checking `/` for container health. [Compose](../docker-compose.yml) publishes port 3001 and joins the external `healthdastaan-net` network. Set the public URL to a browser-reachable origin and enable HTTPS for production auth cookies. [Vercel configuration](../vercel.json) sets Next.js build and response headers. The [CI workflows](../.github/workflows) cover lint, typecheck, formatting, unit and E2E tests, production and Docker builds.
+
+## Markdown link verification
+
+The `Documentation` workflow runs `Markdown internal links` (`markdown-links`) on pushes, pull requests, and manual runs. Lychee checks repository-local Markdown links and heading anchors offline. A broken link fails the job.
+
+## Browser CI
+
+The Playwright workflow points both backend API URL variables at a loopback address. Tests exercise the same-origin application using controlled responses. Prettier accepts the checkout line ending on both Windows and GitHub-hosted Linux runners.

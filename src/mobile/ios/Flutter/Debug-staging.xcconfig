@@ -1,0 +1,4 @@
+#include "Debug.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = com.healthdastaan.app.staging
+APP_DISPLAY_NAME = HealthDastaan Staging

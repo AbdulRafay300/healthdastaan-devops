@@ -1,0 +1,194 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+@theme inline {
+  --spacing: var(--hd-space-1);
+  --color-hd-primary: var(--hd-primary);
+  --color-hd-primary-foreground: var(--hd-primary-foreground);
+  --color-hd-secondary: var(--hd-secondary);
+  --color-hd-secondary-foreground: var(--hd-secondary-foreground);
+  --color-hd-accent: var(--hd-accent);
+  --color-hd-accent-foreground: var(--hd-accent-foreground);
+  --color-hd-background: var(--hd-background);
+  --color-hd-surface: var(--hd-surface);
+  --color-hd-surface-muted: var(--hd-surface-muted);
+  --color-hd-border: var(--hd-border);
+  --color-hd-text-primary: var(--hd-text-primary);
+  --color-hd-text-secondary: var(--hd-text-secondary);
+  --color-hd-text-disabled: var(--hd-text-disabled);
+  --color-hd-focus-ring: var(--hd-focus-ring);
+  --color-hd-success: var(--hd-success);
+  --color-hd-success-background: var(--hd-success-background);
+  --color-hd-warning: var(--hd-warning);
+  --color-hd-warning-background: var(--hd-warning-background);
+  --color-hd-danger: var(--hd-danger);
+  --color-hd-danger-background: var(--hd-danger-background);
+  --color-hd-info: var(--hd-info);
+  --color-hd-info-background: var(--hd-info-background);
+  --color-hd-destructive-fill: var(--hd-destructive-fill);
+  --color-hd-destructive-foreground: var(--hd-destructive-foreground);
+  --text-hd-display: var(--hd-type-display);
+  --text-hd-h1: var(--hd-type-h1);
+  --text-hd-h2: var(--hd-type-h2);
+  --text-hd-h3: var(--hd-type-h3);
+  --text-hd-caption: var(--hd-type-caption);
+  --text-hd-label: var(--hd-type-label);
+  --radius-hd-small: var(--hd-radius-small);
+  --radius-hd-large: var(--hd-radius-large);
+  --radius-hd-xlarge: var(--hd-radius-xlarge);
+  --radius-hd-pill: var(--hd-radius-pill);
+  --spacing-hd-target: var(--hd-target);
+  --spacing-hd-2: var(--hd-space-2);
+  --spacing-hd-4: var(--hd-space-4);
+  --spacing-hd-6: var(--hd-space-6);
+  --spacing-hd-8: var(--hd-space-8);
+  --radius-hd-field: var(--hd-radius-large);
+  --text-hd-body: var(--hd-type-body);
+  --text-hd-small: var(--hd-type-body-small);
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --ease-apple: var(--hd-ease-standard);
+  --ease-apple-spring: var(--hd-ease-standard);
+  --brand-gradient: linear-gradient(
+    90deg,
+    var(--hd-primary),
+    var(--hd-secondary),
+    var(--hd-success)
+  );
+  --brand-button-gradient: linear-gradient(
+    135deg,
+    var(--hd-primary),
+    var(--hd-secondary)
+  );
+}
+
+body {
+  background-color: var(--hd-background);
+  color: var(--hd-text-primary);
+  font-family:
+    var(--font-plus-jakarta),
+    -apple-system,
+    BlinkMacSystemFont,
+    "SF Pro Display",
+    "SF Pro Text",
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  letter-spacing: -0.012em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+::selection {
+  background: var(--hd-accent);
+  color: var(--hd-accent-foreground);
+}
+
+:focus-visible {
+  outline: 2px solid var(--hd-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: var(--hd-motion-reduced) !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: var(--hd-motion-reduced) !important;
+  }
+}
+
+/* Custom Clinical Vitality Utilities */
+.bg-brand-gradient {
+  background: var(--brand-gradient);
+}
+
+.text-brand-gradient {
+  background: var(--brand-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.bg-brand-button {
+  background: var(--brand-button-gradient);
+}
+
+.shadow-clinical-1 {
+  box-shadow: var(--hd-shadow-raised);
+}
+
+.shadow-clinical-2 {
+  box-shadow: var(--hd-shadow-floating);
+}
+
+.shadow-glow-aqua {
+  box-shadow: var(--hd-shadow-floating);
+}
+
+.shadow-telemetry-glow {
+  box-shadow: var(--hd-shadow-raised);
+}
+
+/* Typography Scale */
+.text-display-lg {
+  font-size: var(--hd-type-display);
+  font-weight: 800;
+  line-height: 56px;
+  letter-spacing: -0.03em;
+}
+
+.text-headline-lg {
+  font-size: var(--hd-type-h1);
+  font-weight: 700;
+  line-height: 40px;
+  letter-spacing: -0.02em;
+}
+
+.text-headline-md {
+  font-size: var(--hd-type-h2);
+  font-weight: 700;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+}
+
+.text-label-md {
+  font-size: var(--hd-type-label);
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0.02em;
+}
+
+.text-label-sm {
+  font-size: var(--hd-type-caption);
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+}
+
+@layer base {
+  select,
+  textarea,
+  button,
+  input:not([type="checkbox"], [type="radio"], [type="hidden"]) {
+    min-block-size: var(--hd-target);
+  }
+  html[dir="rtl"] body {
+    font-family: var(--font-nastaliq), var(--font-plus-jakarta), sans-serif;
+    font-weight: 400;
+    line-height: 36px;
+    letter-spacing: normal;
+  }
+}

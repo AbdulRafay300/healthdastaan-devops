@@ -1,0 +1,25 @@
+node_modules
+dist
+.git
+.github
+.vscode
+.idea
+*.log
+.env
+.env.*
+!.env.example
+npm-debug.log*
+Dockerfile*
+docker-compose*.yml
+coverage
+.nyc_output
+ai-service
+# The backend imports this registry at compile time and uses it at runtime.
+docs/*
+!docs/03-api/
+docs/03-api/*
+!docs/03-api/error-codes.json
+nginx
+README.md
+CONTRIBUTING.md
+Makefile

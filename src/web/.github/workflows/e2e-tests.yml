@@ -1,0 +1,46 @@
+name: E2E Smoke Tests (Playwright)
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e-tests:
+    name: Playwright Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Install Playwright Browsers
+        run: npx playwright install chromium --with-deps
+
+      - name: Run Playwright Test Suite
+        run: npx playwright test --grep-invert "@axe"
+        env:
+          PLAYWRIGHT_TEST_BASE_URL: http://127.0.0.1:3001
+          NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:39876/v1
+          INTERNAL_API_BASE_URL: http://127.0.0.1:39876/v1
+
+      - name: Run Axe Contrast Checks
+        run: npm run test:e2e:axe
+        env:
+          PLAYWRIGHT_TEST_BASE_URL: http://127.0.0.1:3001
+          NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:39876/v1
+          INTERNAL_API_BASE_URL: http://127.0.0.1:39876/v1

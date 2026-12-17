@@ -1,0 +1,111 @@
+name: Backend CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: ['**']
+  workflow_dispatch:
+
+jobs:
+  backend-test:
+    name: Lint, Unit & E2E Tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: healthdastaan_user
+          POSTGRES_PASSWORD: healthdastaan_dev_secret
+          POSTGRES_DB: healthdastaan_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      NODE_ENV: test
+      PORT: 3000
+      DATABASE_URL: postgresql://healthdastaan_user:healthdastaan_dev_secret@localhost:5432/healthdastaan_db?schema=public
+      DATABASE_URL_UNPOOLED: postgresql://healthdastaan_user:healthdastaan_dev_secret@localhost:5432/healthdastaan_db?schema=public
+      DATABASE_URL_APP: postgresql://healthdastaan_app:healthdastaan_ci_app_secret@localhost:5432/healthdastaan_db?schema=public
+      JWT_ACCESS_SECRET: dev_jwt_access_secret_change_in_production_min_32_chars
+      JWT_ACCESS_EXPIRATION: 15m
+      JWT_REFRESH_SECRET: dev_jwt_refresh_secret_change_in_production_min_32_chars
+      JWT_REFRESH_EXPIRATION: 7d
+      CNIC_HMAC_SECRET: dev_cnic_hmac_secret_key_minimum_32_characters_long
+      CNIC_ENCRYPTION_KEY: dev_cnic_encryption_key_32bytes!
+      CORS_ALLOWED_ORIGINS: http://localhost:3000
+      THROTTLE_TTL: 60
+      THROTTLE_LIMIT: 100
+      S3_REGION: auto
+      S3_BUCKET_NAME: healthdastaan-docs
+      S3_USE_SSL: true
+      AI_SERVICE_URL: http://localhost:8000
+      LLM_MODEL: llama3.2
+      EMBEDDING_MODEL: nomic-embed-text
+      OLLAMA_BASE_URL: http://localhost:11434
+      HAPI_FHIR_BASE_URL: http://127.0.0.1:8080
+      HAPI_FHIR_USERNAME: admin
+      HAPI_FHIR_PASSWORD: dev_ci_fhir_password
+      HAPI_FHIR_API_KEY: dev_hapi_fhir_api_key_ci
+      DEFAULT_LOCALE: en-PK
+      DEFAULT_TIMEZONE: Asia/Karachi
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Node Dependencies
+        run: npm ci
+
+      - name: Run Prisma Client Generation
+        run: npx prisma generate
+
+      - name: Run Linter
+        run: npm run lint
+
+      - name: Run Unit Tests
+        run: npm test
+
+      - name: Run Prisma Migrations
+        run: npx prisma migrate deploy
+
+      - name: Seed Foundational Database Records
+        run: npx prisma db seed
+
+      - name: Provision Restricted NOBYPASSRLS Application Role
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
+          fi
+          PG_ADMIN_URL="${DATABASE_URL_UNPOOLED%%\?*}"
+          sed "s/REPLACE_WITH_SECURE_PASSWORD/healthdastaan_ci_app_secret/g" prisma/sql/create_app_role.sql \
+            | psql "$PG_ADMIN_URL" -v ON_ERROR_STOP=1
+          ROLE_FLAGS=$(psql "$PG_ADMIN_URL" -tAc "SELECT rolsuper::text || '|' || rolbypassrls::text FROM pg_roles WHERE rolname = 'healthdastaan_app';")
+          echo "healthdastaan_app flags (rolsuper|rolbypassrls): $ROLE_FLAGS"
+          test "$ROLE_FLAGS" = "false|false"
+
+      - name: Build TypeScript Project
+        run: npm run build
+
+      - name: Verify OpenAPI Contract Is Up To Date
+        run: |
+          npm run openapi:export
+          git diff --exit-code docs/03-api/openapi.json
+
+      - name: Run E2E Integration Tests
+        env:
+          RUN_DB_TESTS: 'true'
+        run: npm run test:e2e
+

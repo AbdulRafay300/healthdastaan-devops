@@ -1,0 +1,10 @@
+{
+  "semi": true,
+  "endOfLine": "auto",
+  "trailingComma": "es5",
+  "singleQuote": false,
+  "tabWidth": 2,
+  "useTabs": false,
+  "printWidth": 90,
+  "plugins": ["prettier-plugin-tailwindcss"]
+}

@@ -1,0 +1,18 @@
+services:
+  web:
+    build:
+      context: .
+      target: deps
+    container_name: healthdastaan-web-dev
+    command: npm run dev
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - WATCHPACK_POLLING=true
+      - NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL:-http://localhost:3000}
+      - INTERNAL_API_BASE_URL=${INTERNAL_API_BASE_URL:-http://backend:3000}
+      - NEXT_PUBLIC_DEFAULT_LOCALE=${NEXT_PUBLIC_DEFAULT_LOCALE:-en}

@@ -1,0 +1,445 @@
+{
+  "revision": "50f4488",
+  "login403": [
+    {
+      "type": "object",
+      "required": [
+        "applicationToken",
+        "practitionerStatus"
+      ],
+      "properties": {
+        "statusCode": {
+          "type": "integer",
+          "enum": [
+            403
+          ]
+        },
+        "errorCode": {
+          "type": "string",
+          "enum": [
+            "PRACTITIONER_NOT_APPROVED"
+          ]
+        },
+        "applicationToken": {
+          "type": "string",
+          "description": "Limited 10-minute practitioner application credential"
+        },
+        "practitionerStatus": {
+          "type": "string",
+          "enum": [
+            "pending"
+          ]
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "accessToken"
+            ]
+          },
+          {
+            "required": [
+              "refreshToken"
+            ]
+          },
+          {
+            "required": [
+              "rejectionReason"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "applicationToken",
+        "practitionerStatus"
+      ],
+      "properties": {
+        "statusCode": {
+          "type": "integer",
+          "enum": [
+            403
+          ]
+        },
+        "errorCode": {
+          "type": "string",
+          "enum": [
+            "PRACTITIONER_REJECTED"
+          ]
+        },
+        "applicationToken": {
+          "type": "string",
+          "description": "Limited 10-minute practitioner application credential"
+        },
+        "practitionerStatus": {
+          "type": "string",
+          "enum": [
+            "rejected"
+          ]
+        },
+        "rejectionReason": {
+          "type": "string",
+          "description": "Applicant-facing reason when available"
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "accessToken"
+            ]
+          },
+          {
+            "required": [
+              "refreshToken"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "verifyOtp200": [
+    {
+      "type": "object",
+      "required": [
+        "message",
+        "userId"
+      ],
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "organizationId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "message",
+        "userId",
+        "applicationToken",
+        "practitionerStatus"
+      ],
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "applicationToken": {
+          "type": "string",
+          "description": "Limited 10-minute practitioner application credential"
+        },
+        "practitionerStatus": {
+          "type": "string",
+          "description": "New applications are pending. Legacy verification reports the current status."
+        }
+      },
+      "additionalProperties": false
+    }
+  ],
+  "allergy": {
+    "type": "object",
+    "properties": {
+      "substanceCode": {
+        "type": "string",
+        "example": "70618",
+        "description": "Substance allergen code (SNOMED-CT / RxNorm)"
+      },
+      "substanceDisplay": {
+        "type": "string",
+        "example": "Penicillin G",
+        "description": "Substance brand or clinical name"
+      },
+      "reaction": {
+        "type": "string",
+        "example": "Generalized urticaria, mild facial angioedema",
+        "description": "Observed adverse reaction manifest"
+      },
+      "severity": {
+        "type": "string",
+        "enum": [
+          "mild",
+          "moderate",
+          "severe"
+        ],
+        "example": "moderate",
+        "description": "Clinical severity level"
+      },
+      "clinicalStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "inactive",
+          "resolved"
+        ],
+        "example": "active",
+        "description": "Clinical status of the allergy"
+      },
+      "category": {
+        "type": "string",
+        "enum": [
+          "food",
+          "medication",
+          "environment",
+          "biologic"
+        ],
+        "example": "medication",
+        "description": "Allergy category (food | medication | environment | biologic)"
+      },
+      "type": {
+        "type": "string",
+        "enum": [
+          "allergy",
+          "intolerance"
+        ],
+        "example": "allergy",
+        "description": "Mechanism type (allergy | intolerance)"
+      },
+      "criticality": {
+        "type": "string",
+        "enum": [
+          "low",
+          "high",
+          "unable_to_assess"
+        ],
+        "example": "high",
+        "description": "Potential clinical harm criticality (low | high | unable_to_assess)"
+      },
+      "verificationStatus": {
+        "type": "string",
+        "enum": [
+          "unconfirmed",
+          "confirmed",
+          "refuted",
+          "entered_in_error"
+        ],
+        "example": "unconfirmed",
+        "description": "Verification certainty (unconfirmed | confirmed | refuted | entered_in_error)"
+      },
+      "recordedDate": {
+        "type": "string",
+        "example": "2026-11-10T10:00:00.000Z",
+        "description": "Date/time when the adverse reaction was recorded"
+      }
+    },
+    "required": [
+      "substanceCode",
+      "substanceDisplay"
+    ]
+  },
+  "observation": {
+    "type": "object",
+    "properties": {
+      "encounterId": {
+        "type": "string",
+        "example": "a0000000-0000-4000-8000-000000000001",
+        "description": "Encounter UUID during which this observation was recorded"
+      },
+      "category": {
+        "type": "string",
+        "example": "vital-signs",
+        "description": "Observation classification (e.g. vital-signs, laboratory, social-history)"
+      },
+      "codeSystem": {
+        "type": "string",
+        "enum": [
+          "http://loinc.org"
+        ],
+        "example": "http://loinc.org",
+        "description": "Terminology system URI for the observation code (allowlist: http://loinc.org)",
+        "default": "http://loinc.org"
+      },
+      "code": {
+        "type": "string",
+        "example": "85354-9",
+        "description": "Standard clinical LOINC code (e.g. 85354-9 for Blood Pressure, 8867-4 for Heart Rate)"
+      },
+      "codeDisplay": {
+        "type": "string",
+        "example": "Blood Pressure Panel",
+        "description": "Human-readable clinical code display"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "registered",
+          "preliminary",
+          "final",
+          "amended",
+          "cancelled",
+          "entered_in_error"
+        ],
+        "example": "final",
+        "description": "Clinical status of the observation"
+      },
+      "valueNumeric": {
+        "type": "number",
+        "example": 120,
+        "description": "Quantitative measurement value"
+      },
+      "valueString": {
+        "type": "string",
+        "example": "Normal Sinus Rhythm",
+        "description": "Qualitative or textual observation finding"
+      },
+      "unit": {
+        "type": "string",
+        "example": "mmHg",
+        "description": "Human-readable unit of measure (e.g. mmHg, bpm, mg/dL)"
+      },
+      "unitCode": {
+        "type": "string",
+        "enum": [
+          "/min",
+          "{beats}/min",
+          "{score}",
+          "{count}",
+          "1",
+          "%",
+          "mmHg",
+          "mm[Hg]",
+          "kPa",
+          "mg/dL",
+          "g/dL",
+          "mmol/L",
+          "umol/L",
+          "ug/dL",
+          "ug/L",
+          "ng/mL",
+          "pg/mL",
+          "mEq/L",
+          "U/L",
+          "IU/L",
+          "mIU/L",
+          "10*3/uL",
+          "10*6/uL",
+          "10*9/L",
+          "10*12/L",
+          "fL",
+          "pg",
+          "kg",
+          "g",
+          "mg",
+          "ug",
+          "cm",
+          "m",
+          "kg/m2",
+          "mL",
+          "L",
+          "dL",
+          "mL/min",
+          "mL/min/{1.73_m2}",
+          "Cel",
+          "[degF]",
+          "[pH]",
+          "[lb_av]",
+          "[in_i]",
+          "ms",
+          "s",
+          "min",
+          "h",
+          "d"
+        ],
+        "example": "mm[Hg]",
+        "description": "UCUM standard unit code (e.g. mm[Hg], /min, mg/dL, g/dL, Cel)"
+      },
+      "components": {
+        "type": "object",
+        "example": {
+          "systolic": {
+            "value": 120,
+            "unit": "mmHg"
+          },
+          "diastolic": {
+            "value": 80,
+            "unit": "mmHg"
+          }
+        },
+        "description": "JSON object for compound or multi-component observations (e.g. blood pressure pairs)"
+      },
+      "referenceLow": {
+        "type": "number",
+        "example": 90,
+        "description": "Lower normal reference limit"
+      },
+      "referenceHigh": {
+        "type": "number",
+        "example": 140,
+        "description": "Upper normal reference limit"
+      },
+      "effectiveTime": {
+        "type": "string",
+        "example": "2026-11-10T09:15:00.000Z",
+        "description": "Clinically relevant effective date/time (ISO 8601)"
+      }
+    },
+    "required": [
+      "category",
+      "code"
+    ]
+  },
+  "errorCodes": [
+    "BAD_REQUEST",
+    "UNAUTHORIZED",
+    "FORBIDDEN",
+    "NOT_FOUND",
+    "METHOD_NOT_ALLOWED",
+    "CONFLICT",
+    "UNPROCESSABLE_ENTITY",
+    "TOO_MANY_REQUESTS",
+    "INTERNAL_SERVER_ERROR",
+    "NOT_IMPLEMENTED",
+    "BAD_GATEWAY",
+    "SERVICE_UNAVAILABLE",
+    "DATABASE_ERROR",
+    "PAYLOAD_TOO_LARGE",
+    "PRACTITIONER_NOT_APPROVED",
+    "REJECTION_REASON_REQUIRED",
+    "USER_NOT_VERIFIED",
+    "INVALID_STATUS_TRANSITION",
+    "DECISION_ALREADY_RECORDED",
+    "REGISTRATION_CONFLICT",
+    "DUPLICATE_REGISTRATION_NUMBER",
+    "ACCOUNT_EXISTS",
+    "PENDING_VERIFICATION",
+    "PRACTITIONER_REJECTED",
+    "ORGANIZATION_PENDING",
+    "ACCOUNT_SUSPENDED",
+    "ACCOUNT_LOCKED",
+    "MFA_REQUIRED",
+    "MFA_INVALID",
+    "INVALID_CREDENTIALS",
+    "PHONE_ALREADY_REGISTERED",
+    "EMAIL_ALREADY_REGISTERED",
+    "NATIONAL_ID_ALREADY_REGISTERED",
+    "PROFILE_INCOMPLETE",
+    "CONTACT_ALREADY_VERIFIED",
+    "OTP_INVALID",
+    "OTP_EXPIRED",
+    "RATE_LIMITED",
+    "WRONG_PORTAL"
+  ]
+}

@@ -1,0 +1,72 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# VS Code (shared workspace settings are tracked)
+.vscode/*
+!.vscode/settings.json
+
+# Flutter / Dart / Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication & Obfuscation
+app.*.symbols
+app.*.map.json
+
+# Android Studio & Gradle
+.gradle/
+android/app/debug/
+android/app/profile/
+android/app/release/
+android/app/build/
+android/.gradle/
+**/android/captures/
+**/android/gradle/
+
+# Keystores & Signing
+*.jks
+*.keystore
+*.p12
+*.key
+*.mobileprovision
+key.properties
+
+# Firebase & Cloud configs
+google-services.json
+GoogleService-Info.plist
+**/ios/**/GoogleService-Info.plist
+**/android/**/google-services.json
+lib/firebase_options.dart
+
+# Environment configs (Keep *.example.json tracked, ignore real env JSONs)
+env/*.json
+!env/*.example.json
+.env*
+!.env.example
+
+# Exceptions
+!/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages

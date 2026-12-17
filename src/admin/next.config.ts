@@ -6,7 +6,7 @@ function buildCsp(): string {
   const apiRaw =
     process.env.NEXT_PUBLIC_API_BASE_URL ||
     process.env.NEXT_PUBLIC_API_URL ||
-    'https://api.healthdastaan.com';
+    'http://127.0.0.1:3000';
   let apiOrigin = '';
   try {
     apiOrigin = new URL(apiRaw).origin;

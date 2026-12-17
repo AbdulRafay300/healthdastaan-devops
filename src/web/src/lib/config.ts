@@ -16,7 +16,7 @@ const envSchema = z.object({
 const parseEnv = () => {
   const nodeEnv = process.env.NODE_ENV ?? "development";
   const defaultApiUrl =
-    nodeEnv === "production" ? "https://api.healthdastaan.com" : "http://localhost:3000";
+    "http://localhost:3000";
 
   const publicApiUrl = process.env.NEXT_PUBLIC_API_BASE_URL || defaultApiUrl;
   const internalApiUrl =

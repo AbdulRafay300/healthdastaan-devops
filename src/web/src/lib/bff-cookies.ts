@@ -9,9 +9,7 @@ export function getBackendBaseUrl(): string {
   const raw =
     process.env.INTERNAL_API_BASE_URL ||
     process.env.NEXT_PUBLIC_API_BASE_URL ||
-    (process.env.NODE_ENV === "production"
-      ? "https://api.healthdastaan.com"
-      : "http://127.0.0.1:3000");
+    "http://127.0.0.1:3000";
   return raw.replace(/\/+$/, "").replace(/\/v1$/, "");
 }
 
@@ -70,15 +68,17 @@ export function isValidSameOrigin(request: NextRequest): boolean {
     return true;
   }
 
+  // A standalone server behind the local gateway may see its internal port.
+  const expectedOrigin = process.env.WEB_PUBLIC_ORIGIN || request.nextUrl.origin;
   const origin = request.headers.get("origin");
   if (origin) {
-    return origin === request.nextUrl.origin;
+    return origin === expectedOrigin;
   }
 
   const referer = request.headers.get("referer");
   if (referer) {
     try {
-      return new URL(referer).origin === request.nextUrl.origin;
+      return new URL(referer).origin === expectedOrigin;
     } catch {
       return false;
     }

@@ -14,17 +14,13 @@ class AppConfig {
     const rawEnv = String.fromEnvironment('ENV_NAME', defaultValue: 'dev');
     final environment = AppEnvironment.fromString(rawEnv);
 
-    // Default base URL pointing to official production API gateway endpoint https://api.healthdastaan.com/v1
-    const defaultUrl = 'https://api.healthdastaan.com/v1';
-
     const rawBaseUrl = String.fromEnvironment('API_BASE_URL');
-    final configuredUrl = rawBaseUrl.trim();
-    if (configuredUrl.isEmpty && !environment.isProd) {
+    final apiBaseUrl = rawBaseUrl.trim();
+    if (apiBaseUrl.isEmpty) {
       throw StateError(
-        'API_BASE_URL is required for dev and staging. Pass it with --dart-define-from-file.',
+        'API_BASE_URL is required. Pass it with --dart-define-from-file.',
       );
     }
-    final apiBaseUrl = configuredUrl.isEmpty ? defaultUrl : configuredUrl;
 
     final uri = Uri.tryParse(apiBaseUrl);
     final isDevLoopback =

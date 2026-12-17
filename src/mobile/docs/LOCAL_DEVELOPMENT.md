@@ -1,6 +1,8 @@
-> Status: Current | Last updated: 2026-12-13
+> Status: Current | Last updated: 2026-12-17
 
 # Mobile local development
+
+For the DevOps repository, use the [root Docker stack](../../../docker/README.md) in place of a sibling checkout. The browser demo is at `http://localhost:4003` and sends requests to the loopback API alias at `http://localhost:3000/v1`.
 
 From the sibling backend checkout, configure its local environment from the example and run `docker compose up --build`. Backend Compose defines PostgreSQL, MinIO, an AI service and the NestJS backend. Check `http://localhost:3000/v1/health` before launching the app.
 

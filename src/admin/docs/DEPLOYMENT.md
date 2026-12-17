@@ -1,6 +1,8 @@
-> Status: Current | Last updated: 2026-12-05
+> Status: Current | Last updated: 2026-12-17
 
 # Admin deployment
+
+The DevOps copy uses the [root Docker stack](../../../docker/README.md). Set `INTERNAL_API_BASE_URL` to the private backend origin for the API proxy and live middleware session validation. Use the isolated synthetic administrator for local testing.
 
 Configure [.env.example](../.env.example) as `.env.local`. Use the local backend and a separate Next.js port for local development.
 

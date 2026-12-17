@@ -77,7 +77,7 @@ export const envSchema = z.object({
   OLLAMA_BASE_URL: z.string().default('http://ollama:11434'),
 
   // HAPI FHIR Server Integration
-  HAPI_FHIR_BASE_URL: z.string().url().default('https://fhir.healthdastaan.com'),
+  HAPI_FHIR_BASE_URL: z.string().url().default('http://127.0.0.1:8080'),
   HAPI_FHIR_USERNAME: z.string().optional(),
   HAPI_FHIR_PASSWORD: z.string().optional(),
   HAPI_FHIR_API_KEY: z.string().optional(),
@@ -86,7 +86,7 @@ export const envSchema = z.object({
   EMAIL_API_KEY: z.string().optional(),
   EMAIL_API_URL: z.url({ protocol: /^https?$/ }).default('https://api.resend.com/emails'),
   EMAIL_FROM: z.string().default('HealthDastaan <noreply@healthdastaan.com>'),
-  FRONTEND_URL: z.string().default('https://healthdastaan.com'),
+  FRONTEND_URL: z.string().default('http://localhost:4001'),
 
   // SMS Provider & Temporary Console OTP Testing Switch
   SMS_PROVIDER_URL: z.string().optional(),

@@ -58,7 +58,7 @@ export default registerAs('app', () => ({
     ollamaBaseUrl: process.env.OLLAMA_BASE_URL || 'http://ollama:11434',
   },
   fhir: {
-    hapiBaseUrl: process.env.HAPI_FHIR_BASE_URL || 'https://fhir.healthdastaan.com',
+    hapiBaseUrl: process.env.HAPI_FHIR_BASE_URL || 'http://127.0.0.1:8080',
     username: process.env.HAPI_FHIR_USERNAME,
     password: process.env.HAPI_FHIR_PASSWORD,
     apiKey: process.env.HAPI_FHIR_API_KEY,
@@ -66,7 +66,7 @@ export default registerAs('app', () => ({
   email: {
     apiKey: process.env.EMAIL_API_KEY,
     from: process.env.EMAIL_FROM || 'HealthDastaan <noreply@healthdastaan.com>',
-    frontendUrl: process.env.FRONTEND_URL || 'https://healthdastaan.com',
+    frontendUrl: process.env.FRONTEND_URL || 'http://localhost:4001',
   },
   sms: {
     providerUrl: process.env.SMS_PROVIDER_URL || '',

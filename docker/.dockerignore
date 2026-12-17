@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!postgres/
+!postgres/10-devops-roles.sh
+!minio/
+!minio/init.sh
+!minio/policy.json
+!gateway/
+!gateway/default.conf

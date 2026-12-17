@@ -1,6 +1,8 @@
-> Status: Current | Last updated: 2026-12-05
+> Status: Current | Last updated: 2026-12-17
 
 # Web deployment
+
+The DevOps copy uses the [root Docker stack](../../../docker/README.md). In containers, `INTERNAL_API_BASE_URL` supplies the server-side BFF upstream. `WEB_PUBLIC_ORIGIN` sets the canonical browser origin for CSRF checks behind the local gateway. Browser requests to the status API use the existing same-origin `/api/proxy/v1/health` route.
 
 Use Node 22 as pinned by the Dockerfile. Start the backend separately, copy [.env.example](../.env.example) to `.env.local`, and run `npm run dev -- --port 3001`.
 

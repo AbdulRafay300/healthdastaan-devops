@@ -1,6 +1,8 @@
-> Status: Current | Last updated: 2026-12-06
+> Status: Current | Last updated: 2026-12-17
 
 # Mobile deployment
+
+The [root Docker stack](../../../docker/README.md) builds a synthetic-data Flutter web demo with Flutter 3.44.8. The dev bundle uses the existing `http://localhost:3000/v1` loopback rule. Every flavor requires an explicit API URL, and staging and production require HTTPS.
 
 Use Flutter 3.44.8 as pinned by the checked-in CI workflows. Select an Android flavor and matching Dart defines file. The files under [env](../env) include dev, staging and prod templates.
 

@@ -12,7 +12,7 @@ export class HapiFhirClient {
 
   constructor(private readonly configService: ConfigService) {
     let url = this.configService
-      .get<string>('app.fhir.hapiBaseUrl', 'https://fhir.healthdastaan.com/fhir')
+      .get<string>('app.fhir.hapiBaseUrl', 'http://127.0.0.1:8080/fhir')
       .replace(/\/+$/, '');
     if (!url.endsWith('/fhir')) {
       url = `${url}/fhir`;

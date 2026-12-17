@@ -1,4 +1,4 @@
-﻿# HealthDastaan DevOps
+# HealthDastaan DevOps
 
 DevOps Phase-2 MVP Project
 
@@ -8,6 +8,19 @@ DevOps Phase-2 MVP Project
 - Web - Next.js
 - Admin - Next.js
 - Mobile - Flutter
+
+## Run the Phase 2 MVP locally
+
+From this repository root on Windows PowerShell 5.1 with Docker Desktop running Linux containers:
+
+```powershell
+.\scripts\Initialize-DevOpsSecrets.ps1
+docker compose up --build
+```
+
+Open the web portal at http://localhost:4001, admin at http://localhost:4002, or the Flutter demo at http://localhost:4003. The backend serves http://localhost:4000/v1/health/ready. Port 3000 is the Flutter dev API alias.
+
+See [Docker setup and verification](docker/README.md) for ports, synthetic accounts, isolation, persistence, and future image tags. See the [Phase 2 evidence register](docs/phase-2.md) for verification status.
 
 ## Planned DevOps Stack
 

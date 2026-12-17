@@ -6,12 +6,12 @@ export const API_BASE_URL =
     : process.env.INTERNAL_API_BASE_URL ||
       process.env.NEXT_PUBLIC_API_BASE_URL ||
       process.env.NEXT_PUBLIC_API_URL ||
-      'https://api.healthdastaan.com/v1';
+      'http://127.0.0.1:3000/v1';
 
 export const INTERNAL_API_BASE_URL =
   process.env.INTERNAL_API_BASE_URL ||
   process.env.NEXT_PUBLIC_API_BASE_URL ||
-  'https://api.healthdastaan.com/v1';
+  'http://127.0.0.1:3000/v1';
 
 export interface RoleConfig {
   label: string;

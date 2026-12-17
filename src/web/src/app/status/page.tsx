@@ -7,7 +7,6 @@ import { PublicHeader } from "@/components/layout/PublicHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ErrorState, LoadingSkeleton, PageHeader } from "@/components/ui/states";
-import { getApiBaseUrl } from "@/lib/config";
 import { formatPakistanTime } from "@/lib/display-formats";
 
 type Health =
@@ -24,7 +23,7 @@ export default function StatusPage() {
   useEffect(() => {
     const controller = new AbortController();
     const start = performance.now();
-    fetch(`${getApiBaseUrl()}/v1/health`, {
+    fetch("/api/proxy/v1/health", {
       headers: { Accept: "application/json" },
       signal: controller.signal,
     })

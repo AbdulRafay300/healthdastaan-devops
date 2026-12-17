@@ -138,7 +138,7 @@ export async function middleware(request: NextRequest) {
   // Verify live session and unrevoked admin status against Backend /v1/auth/me
   const internal = process.env.INTERNAL_API_BASE_URL;
   const backendBase =
-    (internal && !internal.includes('backend:3000') ? internal : null) ||
+    internal ||
     process.env.NEXT_PUBLIC_API_BASE_URL ||
     process.env.NEXT_PUBLIC_API_URL ||
     'http://127.0.0.1:3000/v1';

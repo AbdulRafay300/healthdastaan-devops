@@ -1,0 +1,14 @@
+**/.git
+.github
+.dart_tool
+build
+coverage
+.env*
+env
+android
+ios
+linux
+macos
+windows
+docs
+*.log

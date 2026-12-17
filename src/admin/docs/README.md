@@ -1,4 +1,4 @@
-> Status: Current | Last updated: 2026-12-15
+> Status: Current | Last updated: 2026-12-17
 
 # Admin documentation
 

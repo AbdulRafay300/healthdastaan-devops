@@ -6,6 +6,8 @@ __pycache__
 .venv
 venv
 env
+.env
+.env.*
 *.egg-info
 .git
 .github

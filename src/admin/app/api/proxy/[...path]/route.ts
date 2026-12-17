@@ -81,13 +81,11 @@ function adminSession(data: Record<string, unknown>) {
 function getBackendBaseUrl(): string {
   const internal = process.env.INTERNAL_API_BASE_URL;
   const raw =
-    (internal && !internal.includes('backend:3000') ? internal : null) ||
+    internal ||
     process.env.NEXT_PUBLIC_API_BASE_URL ||
     process.env.NEXT_PUBLIC_API_URL ||
     process.env.NEXT_PUBLIC_BACKEND_URL ||
-    (process.env.NODE_ENV === 'production'
-      ? 'https://api.healthdastaan.com/v1'
-      : 'http://127.0.0.1:3000/v1');
+    'http://127.0.0.1:3000/v1';
 
   const trimmed = raw.replace(/\/+$/, '');
   return trimmed.endsWith('/v1') ? trimmed : `${trimmed}/v1`;

@@ -66,3 +66,16 @@ PASS  archive contains only the operator, execution, and trust JSON policies
 PASS  archive entries inspected; no generated secrets or environment files.
 NOT RUN  CloudShell upload, AWS Access Analyzer, IAM simulation/attachment,
          image build/publication, or AWS provisioning.
+
+CloudFormation template correction (2026-12-18; local validation):
+PASS  Quoted the comma-containing security-group egress description to avoid
+      null entries in the YAML flow mapping.
+PASS  Corrected LaunchTemplate resource TagSpecifications nesting and removed
+      unnecessary Fn::Sub around shell user data (avoids HELM_VERSION parsing).
+PASS  cfn-lint 1.64.0 aws/k3s/stack.yaml: zero findings across full template.
+PASS  git diff --check.
+SHA256  aws/k3s/stack.yaml
+       59144882296AA8ACBA1AB6A8EF335ACE8AAD9E49A590FC82208AC1FBD45A083E
+REPORTED CloudFormation ValidateTemplate failure received from owner; stack was
+         independently absent per owner-reported DescribeStacks result. No AWS
+         API call or resource creation performed by this workstation.

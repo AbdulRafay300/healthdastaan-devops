@@ -56,7 +56,7 @@ Resources:
         - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: Public TLS ingress }
       SecurityGroupEgress:
         - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: Ubuntu package repositories }
-        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: SSM, registries, K3s releases, ACME and HTTPS dependencies }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: "SSM, registries, K3s releases, ACME and HTTPS dependencies" }
         - { IpProtocol: udp, FromPort: 53, ToPort: 53, CidrIp: 10.84.0.0/16, Description: VPC DNS resolver }
         - { IpProtocol: tcp, FromPort: 53, ToPort: 53, CidrIp: 10.84.0.0/16, Description: VPC DNS resolver TCP fallback }
       Tags: [{Key: Name, Value: hd-devops-k3s-ingress}, {Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}]
@@ -111,7 +111,7 @@ Resources:
           - ResourceType: network-interface
             Tags: [{Key: Name, Value: hd-devops-k3s-eni}, {Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}]
         UserData:
-          Fn::Base64: !Sub |
+          Fn::Base64: |
             #!/bin/bash
             set -euo pipefail
             exec > >(tee -a /var/log/hd-devops-bootstrap.log | logger -t hd-devops-bootstrap -s 2>/dev/console) 2>&1
@@ -131,7 +131,7 @@ Resources:
             (cd /usr/local/bin && grep ' k3s$' /tmp/k3s-sha256.txt | sha256sum --check --status)
             chmod 0755 /usr/local/bin/k3s
             HELM_VERSION='v4.3.3'
-            curl --fail --location --retry 3 "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz" -o /tmp/helm.tar.gz
+            curl --fail --location --retry 3 "https://get.helm.sh/helm-$HELM_VERSION-linux-amd64.tar.gz" -o /tmp/helm.tar.gz
             echo '6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656  /tmp/helm.tar.gz' | sha256sum --check --status
             tar -xzf /tmp/helm.tar.gz -C /tmp linux-amd64/helm
             install -m 0755 /tmp/linux-amd64/helm /usr/local/bin/helm
@@ -169,9 +169,9 @@ Resources:
             install -d -m 0700 /root/.ssh
             printf '%s\n' 'PasswordAuthentication no' 'PermitRootLogin no' 'MaxAuthTries 3' >/etc/ssh/sshd_config.d/90-hd-devops.conf
             systemctl reload ssh
-        TagSpecifications:
-          - ResourceType: launch-template
-            Tags: [{Key: Name, Value: hd-devops-k3s-launch-template}, {Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}]
+      TagSpecifications:
+        - ResourceType: launch-template
+          Tags: [{Key: Name, Value: hd-devops-k3s-launch-template}, {Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}]
   K3sNode:
     Type: AWS::EC2::Instance
     DependsOn: PublicRouteAssociation

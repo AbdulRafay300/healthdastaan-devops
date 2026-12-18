@@ -38,3 +38,11 @@ Known limits retained: AI inference HTTP 501, incomplete admin MFA verification,
 - Local review: CloudFormation rollback allows only tagged project resources; no stack deletion, instance termination-protection change, or EBS volume deletion was added. KeyPair rollback's Parameter Store permission is restricted to the EC2 key-pair parameter path.
 - Validation evidence from this turn is repository-local JSON/structure checks and documentation review only. No AWS API, Access Analyzer, IAM simulation, image build, GHCR publish, or provisioning command was run. There are no live AWS screenshots to capture at this preparation stage.
 - IAM review package: `hd-devops-iam-review.zip` contains only the three IAM policy drafts and `docs/aws-k3s.md` validation/upload instructions. Local SHA-256: `712723DD169F59CE727747F60F20E285DBAEC76B0784CF8C223B99AD14D85F2A`; 17,662 bytes. Contents were listed and checked; no credentials or generated secrets are included. Upload to CloudShell has not been performed.
+
+## 2026-12-18 CloudFormation template correction
+
+- Owner-reported CloudFormation `ValidateTemplate` failure: an unquoted comma-separated security-group egress description in a YAML flow mapping was parsed as extra null entries. Owner also reported that `DescribeStacks` confirmed no `hd-devops-k3s` stack exists.
+- Corrected the description quoting, moved launch-template resource tags out of `LaunchTemplateData` to the `AWS::EC2::LaunchTemplate.Properties` level, and removed the unnecessary `Fn::Sub` wrapper so the shell's `$HELM_VERSION` is not treated as a CloudFormation substitution variable.
+- `cfn-lint` 1.64.0 full-template validation: **PASS**, zero findings. `git diff --check`: **PASS**.
+- No AWS API calls or provisioning were performed from this workstation. No image builds, IAM checks, or new screenshots were needed for this template-only correction.
+- Corrected `aws/k3s/stack.yaml` SHA-256: `59144882296AA8ACBA1AB6A8EF335ACE8AAD9E49A590FC82208AC1FBD45A083E`.

@@ -3,8 +3,7 @@ FROM python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6
 # Keep the security updates in the shared base for build and runtime.
 RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources \
     && apt-get -o Acquire::Retries=3 update \
-    && apt-get -o Acquire::Retries=3 install -y --no-install-recommends --only-upgrade \
-        libc-bin libc6 libssl3t64 openssl openssl-provider-legacy libzstd1 \
+    && apt-get -o Acquire::Retries=3 upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

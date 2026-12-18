@@ -43,7 +43,7 @@ Task 2.3 local implementation and verification are recorded in the [Kubernetes e
 
 ## 2.4 and 2.5 Delivery and live evaluation
 
-- [ ] Review and merge the implementation branch before enabling `.github/workflows/cicd.yml`. The workflow now defines PR checks and a push-to-main pipeline with pinned actions, lint/tests, image builds, Trivy reports, SHA/latest GHCR publication and restricted OIDC/SSM deployment. No Actions run exists yet; administrator IAM/Environment setup remains required.
+- [ ] Review and merge the implementation branch before enabling `.github/workflows/cicd.yml`. The workflow defines PR checks and a push-to-main pipeline with pinned actions, lint/tests, image builds, Trivy reports, SHA/latest GHCR publication and restricted OIDC/SSM deployment. PR run 50388619150 executed the checks; application test jobs passed, while image security gates found HIGH/CRITICAL findings and failed closed. Per-image Trivy JSON artifacts are available. Affected images and application regression checks now pass locally; a fresh PR scan is still required before this item can pass. Administrator IAM/Environment setup remains required.
 - [ ] Automatically update live Kubernetes workloads and wait for rollout success. Verify the public URL, record the deployed revision and handle failed rollout. No manual restarts or manual deployment steps.
 - [ ] Deploy the initial `App Version: v1.0.0` footer through the reviewed pipeline, then create a separate reviewed version PR for exactly `App Version: v1.0.1 - Live Change Verified`. The current actual homepage screenshot is [`before.png`](../evidence/phase-4/before.png); the label is absent from the deployed site. No version deployment or continuous rollout measurements have run yet.
 

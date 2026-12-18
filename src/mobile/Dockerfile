@@ -27,7 +27,9 @@ ARG ENV_NAME=dev
 RUN flutter build web --release --no-pub --no-web-resources-cdn \
     --dart-define=ENV_NAME=${ENV_NAME} --dart-define=API_BASE_URL=${API_BASE_URL}
 
-FROM nginxinc/nginx-unprivileged:1.28.0-alpine@sha256:c97ff0bf7cbae369953c6da1232ec14ad9f971d66360c5698db0856a4cd657a0
+FROM nginxinc/nginx-unprivileged:1.28.1-alpine3.23@sha256:4655ddff4704d6b6c85f5a5862b5d0840941fcc95a4f4668f04b1d6f85858e7c
+USER root
+RUN apk upgrade --no-cache
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/build/web/ /usr/share/nginx/html/
 USER 101:101

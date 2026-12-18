@@ -1,6 +1,7 @@
 # Keep the Prisma CLI in the migration image, separate from the API process.
 FROM node:22.22.3-alpine3.23@sha256:968df39aedcea65eeb078fb336ed7191baf48f972b4479711397108be0966920 AS base
-RUN apk add --no-cache openssl
+RUN apk upgrade --no-cache \
+    && apk add --no-cache openssl
 WORKDIR /app
 
 FROM base AS build

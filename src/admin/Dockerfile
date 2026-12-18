@@ -8,7 +8,8 @@
 # Stage 1: Base Alpine Environment
 # ------------------------------------------------------------------------------
 FROM node:22.22.3-alpine3.23@sha256:968df39aedcea65eeb078fb336ed7191baf48f972b4479711397108be0966920 AS base
-RUN apk add --no-cache libc6-compat
+RUN apk upgrade --no-cache \
+    && apk add --no-cache libc6-compat
 WORKDIR /app
 
 # ------------------------------------------------------------------------------
@@ -39,7 +40,7 @@ RUN npm run build
 # ------------------------------------------------------------------------------
 # Stage 4: Production Runner (Minimal, Non-Root)
 # ------------------------------------------------------------------------------
-FROM node:22.22.3-alpine3.23@sha256:968df39aedcea65eeb078fb336ed7191baf48f972b4479711397108be0966920 AS runner
+FROM base AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production

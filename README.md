@@ -42,6 +42,10 @@ Task 2.3 uses a dedicated Kind cluster and the reusable Helm chart. It does not 
 
 See the [Phase-2 observability guide](docs/monitoring.md) for the verified private local monitoring profile and [CI/CD guide](docs/ci-cd.md) for workflow and manual OIDC prerequisites. Monitoring runs only in the dedicated local Kind cluster; neither workflow nor monitoring has been deployed to AWS.
 
+## Security and release status
+
+PR #3's latest image-validation run completed the application checks but correctly blocked on HIGH/CRITICAL findings. Per-image Trivy JSON reports are retained as workflow artifacts; the sanitized inventory and local remediation evidence are in [the Trivy remediation record](evidence/security/trivy-remediation.md). Rebuilt images still require a fresh CI scan before the security gate can pass. AI inference remains HTTP 501, complete admin MFA verification is pending, and Task 2.2 recorded seven moderate dependency advisories.
+
 ## Source Revisions
 
 | Component | Main Commit |

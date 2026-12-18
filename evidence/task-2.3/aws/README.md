@@ -22,7 +22,7 @@ After owner approval and actual deployment, place only necessary sanitized scree
 - PR #2: merged to development; AWS branch starts at `33dd913`.
 - AWS read-only preflight: **PASS (owner-reported CloudShell results)** — Singapore, `m7i-flex.large` offered, Ubuntu AMI resolved, 5-vCPU quota, zero running/pending instances at check time, and $115.02 credits reported. This does not guarantee placement capacity or freeze the credit balance. No local AWS authentication was attempted.
 - Free DNS hostname: **PREPARED** using sslip.io derived from the assigned node IPv4; no manual DNS record or certificate upload is needed. A custom controlled domain remains optional. Certificate contact email is still required before deployment.
-- IAM: **BLOCKED** pending Access Analyzer validation, custom/principal policy simulation, and administrator attachment of the scoped operator policy and CloudFormation execution role.
+- IAM: **BLOCKED pending administrator action**. This workstation completed a local policy/template review and updated the drafts with a `Null:false` CloudFormation resource-type guard, resource-specific EC2 launch authorization, MFA-gated SSM session controls, and narrowly scoped rollback permissions. Previously reported IAM simulations apply to the earlier drafts and must be repeated against the revised policy using the exact CloudShell procedure in `docs/aws-k3s.md`. No administrator attachment or AWS validation/simulation was performed in this turn.
 - GHCR: **BLOCKED** pending approved image publication and private packages.
 - Deployment, URLs, workload health, authentication, persistence and recovery: **NOT RUN**.
 - Cost: estimated seven-day base is USD $22.72 (EC2 $20.11 + gp3 $1.77 + IPv4 $0.84); with a prorated $10/month monitoring planning allowance plus a two-hour rolling-update overlap it is about $25.29 (monitoring is deferred). The 730-hour monthly base is $98.71. Owner-reported credits are $115.02. Excludes egress, tax, snapshots, domains and unrelated account usage.
@@ -30,3 +30,11 @@ After owner approval and actual deployment, place only necessary sanitized scree
 CloudShell reported that the scripts needed CRLF-to-LF conversion. `.gitattributes` now enforces LF for Bash script extensions. The reported preflight is recorded in `preparation-validation.txt`; it is not independently verified from this workstation.
 
 Known limits retained: AI inference HTTP 501, incomplete admin MFA verification, seven moderate dependency advisories. Automated GHCR publishing is pending Task 2.4.
+
+## 2026-12-18 policy revision evidence
+
+- Local review: compared EC2 `RunInstances` resource ARNs and required conditions against `aws/k3s/stack.yaml` (Canonical Ubuntu AMI, tagged instance/launch template/key pair/subnet/security group/ENI, IMDSv2 settings, and encrypted 40-GiB gp3 root volume).
+- Local review: operator CreateStack now requires the `cloudformation:ResourceTypes` key to exist as well as matching the approved allowlist. MFA denial covers session start/resume/terminate; SSM start is constrained to the project-tagged instance and exact port-forward document with the document access check enabled.
+- Local review: CloudFormation rollback allows only tagged project resources; no stack deletion, instance termination-protection change, or EBS volume deletion was added. KeyPair rollback's Parameter Store permission is restricted to the EC2 key-pair parameter path.
+- Validation evidence from this turn is repository-local JSON/structure checks and documentation review only. No AWS API, Access Analyzer, IAM simulation, image build, GHCR publish, or provisioning command was run. There are no live AWS screenshots to capture at this preparation stage.
+- IAM review package: `hd-devops-iam-review.zip` contains only the three IAM policy drafts and `docs/aws-k3s.md` validation/upload instructions. Local SHA-256: `712723DD169F59CE727747F60F20E285DBAEC76B0784CF8C223B99AD14D85F2A`; 17,662 bytes. Contents were listed and checked; no credentials or generated secrets are included. Upload to CloudShell has not been performed.

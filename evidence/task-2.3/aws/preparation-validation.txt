@@ -41,3 +41,28 @@ PASS  Operator IAM draft reviewed locally: named-stack read/creation only; no st
 PASS (owner-reported CloudShell, date not supplied) Singapore / m7i-flex.large / Ubuntu AMI resolved / 5-vCPU quota / zero running or pending instances at query / $115.02 credits.
 PASS (owner-reported) narrowly scoped HDDevOpsAmiReadOnly permission added. CRLF-to-LF issue reported; .gitattributes now enforces LF on *.sh and *.bash.
 NOT RUN by workstation: IAM Access Analyzer, IAM simulation/attachment, CloudFormation validate/create, image publication, or workload deployment. No AWS resource changes made here.
+
+Additional IAM draft review (2026-12-18; repository-local only):
+PASS  operator CloudFormation CreateStack includes Null=false for
+      cloudformation:ResourceTypes and retains the approved resource-type list.
+PASS  EC2 RunInstances permissions are split across image, instance,
+      launch-template, key-pair, subnet, security-group, network-interface,
+      volume, and snapshot resources with template-aligned constraints.
+PASS  SSM sessions require MFA, the hd-devops instance tag, the exact
+      AWS-StartPortForwardingSession document, and SessionDocumentAccessCheck.
+PASS  CloudFormation rollback remains project-tagged; no volume delete,
+      stack delete/update, or termination-protection permission was introduced.
+PASS  docs/aws-k3s.md includes revised CloudShell validation/simulation and
+      named-policy attachment commands. See README.md for scope and limits.
+NOT RUN  revised-policy Access Analyzer, AWS IAM simulations, policy attachment,
+         provisioning, GHCR publication, or any AWS API calls.
+
+IAM review package preparation (2026-12-18; repository-local):
+PASS  PowerShell 5.1 Compress-Archive produced evidence/task-2.3/aws/
+      hd-devops-iam-review.zip (17,662 bytes; SHA-256
+      712723DD169F59CE727747F60F20E285DBAEC76B0784CF8C223B99AD14D85F2A).
+PASS  archive contains only the operator, execution, and trust JSON policies
+      plus docs/aws-k3s.md validation/upload instructions.
+PASS  archive entries inspected; no generated secrets or environment files.
+NOT RUN  CloudShell upload, AWS Access Analyzer, IAM simulation/attachment,
+         image build/publication, or AWS provisioning.

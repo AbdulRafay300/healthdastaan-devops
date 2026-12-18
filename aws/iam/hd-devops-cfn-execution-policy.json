@@ -11,7 +11,9 @@
         "ec2:DescribeInstanceTypeOfferings",
         "ec2:DescribeInstanceTypes",
         "ec2:DescribeInternetGateways",
+        "ec2:DescribeKeyPairs",
         "ec2:DescribeLaunchTemplates",
+        "ec2:DescribeLaunchTemplateVersions",
         "ec2:DescribeNetworkInterfaces",
         "ec2:DescribeRouteTables",
         "ec2:DescribeSecurityGroups",
@@ -34,7 +36,15 @@
         "ec2:CreateKeyPair",
         "ec2:CreateLaunchTemplate"
       ],
-      "Resource": "*",
+      "Resource": [
+        "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:vpc/*",
+        "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:subnet/*",
+        "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:internet-gateway/*",
+        "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:route-table/*",
+        "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:security-group/*",
+        "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:key-pair/hd-devops-k3s-cloudshell",
+        "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:launch-template/*"
+      ],
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "ap-southeast-1",
@@ -77,15 +87,103 @@
       }
     },
     {
-      "Sid": "LaunchOnlyTaggedM7iFlexLarge",
+      "Sid": "RunInstancesOnlyFromCanonicalUbuntuImages",
       "Effect": "Allow",
       "Action": "ec2:RunInstances",
-      "Resource": "*",
+      "Resource": "arn:aws:ec2:ap-southeast-1::image/ami-*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-southeast-1",
+          "ec2:Owner": "099720109477"
+        }
+      }
+    },
+    {
+      "Sid": "RunOnlyHdDevOpsM7iFlexInstanceWithImdsV2",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:instance/*",
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "ap-southeast-1",
           "aws:RequestTag/Project": "hd-devops",
-          "ec2:InstanceType": "m7i-flex.large"
+          "ec2:InstanceType": "m7i-flex.large",
+          "ec2:MetadataHttpTokens": "required",
+          "ec2:MetadataHttpEndpoint": "enabled"
+        },
+        "NumericEquals": { "ec2:MetadataHttpPutResponseHopLimit": "1" }
+      }
+    },
+    {
+      "Sid": "RunOnlyWithHdDevOpsLaunchTemplateAndKeyPair",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": [
+        "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:launch-template/*",
+        "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:key-pair/hd-devops-k3s-cloudshell"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-southeast-1",
+          "aws:ResourceTag/Project": "hd-devops"
+        }
+      }
+    },
+    {
+      "Sid": "RunOnlyWithHdDevOpsSubnetAndSecurityGroup",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": [
+        "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:subnet/*",
+        "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:security-group/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-southeast-1",
+          "aws:ResourceTag/Project": "hd-devops"
+        }
+      }
+    },
+    {
+      "Sid": "RunOnlyWithTaggedHdDevOpsNetworkInterface",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:network-interface/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-southeast-1",
+          "aws:RequestTag/Project": "hd-devops"
+        }
+      }
+    },
+    {
+      "Sid": "RunOnlyWithTaggedEncryptedHdDevOpsGp3Volume",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:volume/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-southeast-1",
+          "aws:RequestTag/Project": "hd-devops",
+          "ec2:VolumeType": "gp3"
+        },
+        "Bool": { "ec2:Encrypted": "true" },
+        "NumericEquals": {
+          "ec2:VolumeSize": "40",
+          "ec2:VolumeIops": "3000",
+          "ec2:VolumeThroughput": "125"
+        }
+      }
+    },
+    {
+      "Sid": "RunOnlyWithCanonicalUbuntuSnapshots",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:ap-southeast-1:099720109477:snapshot/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-southeast-1",
+          "ec2:Owner": "099720109477"
         }
       }
     },
@@ -94,6 +192,12 @@
       "Effect": "Allow",
       "Action": ["ssm:GetParameter", "ssm:GetParameters"],
       "Resource": "arn:aws:ssm:ap-southeast-1::parameter/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
+    },
+    {
+      "Sid": "AllowCloudFormationKeyPairRollbackParameterCheck",
+      "Effect": "Allow",
+      "Action": "ssm:DeleteParameter",
+      "Resource": "arn:aws:ssm:ap-southeast-1:<ACCOUNT_ID>:parameter/ec2/keypair/*"
     },
     {
       "Sid": "CreateAndTagOnlyTheHdDevOpsNodeRole",

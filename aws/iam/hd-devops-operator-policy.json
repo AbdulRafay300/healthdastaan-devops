@@ -7,7 +7,9 @@
       "Action": [
         "cloudformation:CreateStack",
         "iam:PassRole",
-        "ssm:StartSession"
+        "ssm:StartSession",
+        "ssm:ResumeSession",
+        "ssm:TerminateSession"
       ],
       "Resource": "*",
       "Condition": {
@@ -52,7 +54,8 @@
             "AWS::EC2::LaunchTemplate",
             "AWS::EC2::Instance"
           ]
-        }
+        },
+        "Null": { "cloudformation:ResourceTypes": "false" }
       }
     },
     {
@@ -95,7 +98,8 @@
         "StringEquals": {
           "aws:RequestedRegion": "ap-southeast-1",
           "ssm:resourceTag/Project": "hd-devops"
-        }
+        },
+        "Bool": { "ssm:SessionDocumentAccessCheck": "true" }
       }
     },
     {
@@ -103,7 +107,10 @@
       "Effect": "Allow",
       "Action": "ssm:StartSession",
       "Resource": "arn:aws:ssm:ap-southeast-1::document/AWS-StartPortForwardingSession",
-      "Condition": { "StringEquals": { "aws:RequestedRegion": "ap-southeast-1" } }
+      "Condition": {
+        "StringEquals": { "aws:RequestedRegion": "ap-southeast-1" },
+        "Bool": { "ssm:SessionDocumentAccessCheck": "true" }
+      }
     },
     {
       "Sid": "ControlOnlyOwnSessions",

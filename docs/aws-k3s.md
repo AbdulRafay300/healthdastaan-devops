@@ -65,11 +65,44 @@ Resource budget: the K3s profile requests approximately 0.875 vCPU and 2.625 GiB
 
 ## Administrator IAM validation, simulation and attachment
 
-The account administrator should run this section in CloudShell from the reviewed `feature/aws-deployment` checkout. Before continuing, verify the CloudShell identity is the intended DevOps AWS account and not an FYP account; keep its account ID private. It validates drafts first, simulates positive and negative authorization cases, then creates only the named CloudFormation role and adds one new managed policy to the existing `hd-devops` user. Do not overwrite or remove `HDDevOpsAmiReadOnly`. The operator policy explicitly denies stack creation, role passing and SSM sessions when the MFA context is absent/false. Review all Access Analyzer findings; policy simulation is not proof that CloudFormation will succeed ([AWS validation guidance](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-validation.html), [simulator limitations](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html)).
+The account administrator should run this section in CloudShell from the reviewed `feature/aws-deployment` checkout. Verify the intended DevOps account, retain MFA, and keep the account ID private. These policy drafts were tightened after earlier owner-reported preflight/simulation results; **those old simulations do not validate this revised policy**. Run the validations and simulations below on the current files before attaching anything. No provisioning is part of this section. Do not overwrite or remove the existing `HDDevOpsAmiReadOnly` permission. Review all Access Analyzer findings; simulation is not proof that CloudFormation will succeed ([AWS validation guidance](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-validation.html), [simulator limitations](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html)).
+
+### Package and upload the IAM review files
+
+From Windows PowerShell 5.1, create the review ZIP using only the three policy drafts and this validation guide:
+
+```powershell
+$Repo = 'C:\DevOps\healthdastaan-devops'
+$Stage = Join-Path $env:TEMP 'hd-devops-iam-review-stage'
+$Zip = Join-Path $Repo 'evidence\task-2.3\aws\hd-devops-iam-review.zip'
+New-Item -ItemType Directory -Force -Path (Join-Path $Stage 'aws\iam') | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $Stage 'docs') | Out-Null
+Copy-Item (Join-Path $Repo 'aws\iam\hd-devops-operator-policy.json') (Join-Path $Stage 'aws\iam\') -Force
+Copy-Item (Join-Path $Repo 'aws\iam\hd-devops-cfn-execution-policy.json') (Join-Path $Stage 'aws\iam\') -Force
+Copy-Item (Join-Path $Repo 'aws\iam\hd-devops-cfn-exec-trust-policy.json') (Join-Path $Stage 'aws\iam\') -Force
+Copy-Item (Join-Path $Repo 'docs\aws-k3s.md') (Join-Path $Stage 'docs\') -Force
+Compress-Archive -Path (Join-Path $Stage '*') -DestinationPath $Zip -Force
+Get-FileHash -Algorithm SHA256 $Zip
+```
+
+In the AWS CloudShell console, choose **Actions → Upload file**, select the printed ZIP path, and upload it to the CloudShell home directory. Then extract and verify the package:
 
 ```bash
 set -euo pipefail
-cd ~/environment/healthdastaan-devops
+mkdir -m 700 -p "$HOME/hd-devops-iam-review"
+unzip -q "$HOME/hd-devops-iam-review.zip" -d "$HOME/hd-devops-iam-review"
+cd "$HOME/hd-devops-iam-review"
+find aws/iam docs -maxdepth 2 -type f -print | sort
+jq -e . aws/iam/hd-devops-operator-policy.json aws/iam/hd-devops-cfn-execution-policy.json aws/iam/hd-devops-cfn-exec-trust-policy.json >/dev/null
+```
+
+Use these extracted files as the inputs in the following procedure; keep generated account-specific copies private under `/tmp`.
+
+### Prepare and validate the reviewed drafts
+
+```bash
+set -euo pipefail
+cd "$HOME/hd-devops-iam-review"
 export AWS_REGION=ap-southeast-1 AWS_DEFAULT_REGION=ap-southeast-1
 ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
 ROLE_ARN="arn:aws:iam::${ACCOUNT_ID}:role/hd-devops-k3s-cfn-exec"
@@ -78,6 +111,7 @@ STACK_ARN="arn:aws:cloudformation:ap-southeast-1:${ACCOUNT_ID}:stack/hd-devops-k
 sed "s/<ACCOUNT_ID>/${ACCOUNT_ID}/g" aws/iam/hd-devops-operator-policy.json > /tmp/hd-devops-operator-policy.json
 sed "s/<ACCOUNT_ID>/${ACCOUNT_ID}/g" aws/iam/hd-devops-cfn-execution-policy.json > /tmp/hd-devops-cfn-execution-policy.json
 sed "s/<ACCOUNT_ID>/${ACCOUNT_ID}/g" aws/iam/hd-devops-cfn-exec-trust-policy.json > /tmp/hd-devops-cfn-exec-trust-policy.json
+jq -e . /tmp/hd-devops-operator-policy.json /tmp/hd-devops-cfn-execution-policy.json /tmp/hd-devops-cfn-exec-trust-policy.json >/dev/null
 
 aws accessanalyzer validate-policy --policy-type IDENTITY_POLICY --policy-document file:///tmp/hd-devops-operator-policy.json --region ap-southeast-1 > /tmp/hd-devops-operator-findings.json
 aws accessanalyzer validate-policy --policy-type IDENTITY_POLICY --policy-document file:///tmp/hd-devops-cfn-execution-policy.json --region ap-southeast-1 > /tmp/hd-devops-execution-findings.json
@@ -85,40 +119,91 @@ aws accessanalyzer validate-policy --policy-type RESOURCE_POLICY --validate-poli
 for f in /tmp/hd-devops-operator-findings.json /tmp/hd-devops-execution-findings.json /tmp/hd-devops-trust-findings.json; do jq -r '.findings[]? | [.findingType,.issueCode,.findingDetails] | @tsv' "$f"; done
 ```
 
-Stop if any `ERROR`/`SECURITY_WARNING` is unresolved. The administrator must also review `WARNING`/`SUGGESTION` findings and the template’s resource-type allowlist. Then build CloudFormation-create and PassRole simulations. The `ResourceTypes` list matches the types passed by `provision-k3s.sh`:
+Stop on unresolved `ERROR` or `SECURITY_WARNING`; review each warning/suggestion with the account administrator. Compare the CloudFormation resource-type list against `aws/k3s/stack.yaml` and `scripts/aws/provision-k3s.sh`. The explicit `Null: false` condition is intentional: `ForAllValues:StringEquals` alone can evaluate true when the key is absent.
+
+### Simulate the operator and session boundaries
 
 ```bash
 jq -n --arg policy "$(cat /tmp/hd-devops-operator-policy.json)" --arg stack "$STACK_ARN" --arg role "$ROLE_ARN" '{PolicyInputList:[$policy],ActionNames:["cloudformation:CreateStack","cloudformation:UpdateStack","cloudformation:DeleteStack","cloudformation:UpdateTerminationProtection"],ResourceArns:[$stack],ContextEntries:[{ContextKeyName:"aws:RequestedRegion",ContextKeyValues:["ap-southeast-1"],ContextKeyType:"string"},{ContextKeyName:"aws:MultiFactorAuthPresent",ContextKeyValues:["true"],ContextKeyType:"boolean"},{ContextKeyName:"aws:RequestTag/Project",ContextKeyValues:["hd-devops"],ContextKeyType:"string"},{ContextKeyName:"cloudformation:RoleArn",ContextKeyValues:[$role],ContextKeyType:"string"},{ContextKeyName:"cloudformation:ResourceTypes",ContextKeyValues:["AWS::EC2::VPC","AWS::EC2::Subnet","AWS::EC2::InternetGateway","AWS::EC2::VPCGatewayAttachment","AWS::EC2::RouteTable","AWS::EC2::Route","AWS::EC2::SubnetRouteTableAssociation","AWS::EC2::SecurityGroup","AWS::EC2::KeyPair","AWS::IAM::Role","AWS::IAM::InstanceProfile","AWS::EC2::LaunchTemplate","AWS::EC2::Instance"],ContextKeyType:"stringList"}]}' > /tmp/hd-devops-operator-sim.json
 aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-operator-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+jq ' .ContextEntries |= map(select(.ContextKeyName != "cloudformation:ResourceTypes"))' /tmp/hd-devops-operator-sim.json > /tmp/hd-devops-resource-types-missing-sim.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-resource-types-missing-sim.json --query 'EvaluationResults[?EvalActionName==`cloudformation:CreateStack`].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+jq '(.ContextEntries[] | select(.ContextKeyName == "cloudformation:ResourceTypes").ContextKeyValues) = ["AWS::EC2::VPC","AWS::S3::Bucket"]' /tmp/hd-devops-operator-sim.json > /tmp/hd-devops-resource-types-extra-sim.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-resource-types-extra-sim.json --query 'EvaluationResults[?EvalActionName==`cloudformation:CreateStack`].{Action:EvalActionName,Decision:EvalDecision}' --output table
 
 jq -n --arg policy "$(cat /tmp/hd-devops-operator-policy.json)" --arg role "$ROLE_ARN" '{PolicyInputList:[$policy],ActionNames:["iam:PassRole"],ResourceArns:[$role],ContextEntries:[{ContextKeyName:"iam:PassedToService",ContextKeyValues:["cloudformation.amazonaws.com"],ContextKeyType:"string"},{ContextKeyName:"aws:MultiFactorAuthPresent",ContextKeyValues:["true"],ContextKeyType:"boolean"}]}' > /tmp/hd-devops-passrole-sim.json
 aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-passrole-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
-jq -n --arg policy "$(cat /tmp/hd-devops-operator-policy.json)" --arg instance "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:instance/i-0123456789abcdef0" --arg document 'arn:aws:ssm:ap-southeast-1::document/AWS-StartPortForwardingSession' '{PolicyInputList:[$policy],ActionNames:["ssm:StartSession"],ResourceArns:[$instance,$document],ContextEntries:[{ContextKeyName:"aws:RequestedRegion",ContextKeyValues:["ap-southeast-1"],ContextKeyType:"string"},{ContextKeyName:"aws:MultiFactorAuthPresent",ContextKeyValues:["true"],ContextKeyType:"boolean"},{ContextKeyName:"ssm:resourceTag/Project",ContextKeyValues:["hd-devops"],ContextKeyType:"string"}]}' > /tmp/hd-devops-ssm-sim.json
+
+INSTANCE="arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:instance/i-0123456789abcdef0"
+DOCUMENT='arn:aws:ssm:ap-southeast-1::document/AWS-StartPortForwardingSession'
+jq -n --arg policy "$(cat /tmp/hd-devops-operator-policy.json)" --arg instance "$INSTANCE" --arg document "$DOCUMENT" '{PolicyInputList:[$policy],ActionNames:["ssm:StartSession"],ResourceArns:[$instance,$document],ContextEntries:[{ContextKeyName:"aws:RequestedRegion",ContextKeyValues:["ap-southeast-1"],ContextKeyType:"string"},{ContextKeyName:"aws:MultiFactorAuthPresent",ContextKeyValues:["true"],ContextKeyType:"boolean"},{ContextKeyName:"ssm:resourceTag/Project",ContextKeyValues:["hd-devops"],ContextKeyType:"string"},{ContextKeyName:"ssm:SessionDocumentAccessCheck",ContextKeyValues:["true"],ContextKeyType:"boolean"}]}' > /tmp/hd-devops-ssm-sim.json
 aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-ssm-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Resource:EvalResourceName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+jq '(.ContextEntries[] | select(.ContextKeyName == "ssm:SessionDocumentAccessCheck").ContextKeyValues) = ["false"]' /tmp/hd-devops-ssm-sim.json > /tmp/hd-devops-ssm-document-check-false-sim.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-ssm-document-check-false-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Resource:EvalResourceName,Decision:EvalDecision}' --output table
 
-jq '(.ContextEntries[] | select(.ContextKeyName == "aws:MultiFactorAuthPresent").ContextKeyValues) = ["false"]' /tmp/hd-devops-passrole-sim.json > /tmp/hd-devops-passrole-mfa-false-sim.json
-aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-passrole-mfa-false-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision}' --output table
-jq '.ContextEntries |= map(select(.ContextKeyName != "aws:MultiFactorAuthPresent"))' /tmp/hd-devops-passrole-sim.json > /tmp/hd-devops-passrole-mfa-missing-sim.json
-aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-passrole-mfa-missing-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision}' --output table
-jq '(.ContextEntries[] | select(.ContextKeyName == "aws:MultiFactorAuthPresent").ContextKeyValues) = ["false"]' /tmp/hd-devops-ssm-sim.json > /tmp/hd-devops-ssm-mfa-false-sim.json
-aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-ssm-mfa-false-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision}' --output table
-jq '.ContextEntries |= map(select(.ContextKeyName != "aws:MultiFactorAuthPresent"))' /tmp/hd-devops-ssm-sim.json > /tmp/hd-devops-ssm-mfa-missing-sim.json
-aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-ssm-mfa-missing-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision}' --output table
-
-jq -n --arg policy "$(cat /tmp/hd-devops-cfn-execution-policy.json)" '{PolicyInputList:[$policy],ActionNames:["ec2:RunInstances"],ResourceArns:["*"],ContextEntries:[{ContextKeyName:"aws:RequestedRegion",ContextKeyValues:["ap-southeast-1"],ContextKeyType:"string"},{ContextKeyName:"aws:RequestTag/Project",ContextKeyValues:["hd-devops"],ContextKeyType:"string"},{ContextKeyName:"ec2:InstanceType",ContextKeyValues:["m7i-flex.large"],ContextKeyType:"string"}]}' > /tmp/hd-devops-execution-sim.json
-aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-execution-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
-jq '(.ContextEntries[] | select(.ContextKeyName == "aws:RequestTag/Project").ContextKeyValues) = ["unrelated"]' /tmp/hd-devops-execution-sim.json > /tmp/hd-devops-execution-wrong-tag-sim.json
-aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-execution-wrong-tag-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision}' --output table
-
-jq '(.ContextEntries[] | select(.ContextKeyName == "aws:MultiFactorAuthPresent").ContextKeyValues) = ["false"]' /tmp/hd-devops-operator-sim.json > /tmp/hd-devops-operator-mfa-false-sim.json
-aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-operator-mfa-false-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision}' --output table
-jq '.ContextEntries |= map(select(.ContextKeyName != "aws:MultiFactorAuthPresent"))' /tmp/hd-devops-operator-sim.json > /tmp/hd-devops-operator-mfa-missing-sim.json
-aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-operator-mfa-missing-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision}' --output table
+for f in operator passrole ssm; do
+  jq '(.ContextEntries[] | select(.ContextKeyName == "aws:MultiFactorAuthPresent").ContextKeyValues) = ["false"]' "/tmp/hd-devops-${f}-sim.json" > "/tmp/hd-devops-${f}-mfa-false-sim.json"
+  aws iam simulate-custom-policy --cli-input-json "file:///tmp/hd-devops-${f}-mfa-false-sim.json" --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision}' --output table
+  jq '.ContextEntries |= map(select(.ContextKeyName != "aws:MultiFactorAuthPresent"))' "/tmp/hd-devops-${f}-sim.json" > "/tmp/hd-devops-${f}-mfa-missing-sim.json"
+  aws iam simulate-custom-policy --cli-input-json "file:///tmp/hd-devops-${f}-mfa-missing-sim.json" --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision}' --output table
+done
 ```
 
-Expected: `CreateStack`, the approved `PassRole`, and the tagged SSM session are `allowed`; `UpdateStack`, `DeleteStack` and `UpdateTerminationProtection` are `implicitDeny`. CreateStack/PassRole/SSM must be `explicitDeny` when MFA is false or missing. The execution policy should allow the tagged `m7i-flex.large` simulation and deny the wrong-Project tag. Any other missing context, unexpected allow, or failed simulation blocks attachment. The CloudFormation execution role needs its own administrator review because rollback permissions are intentionally present and tag-conditioned.
+Expected: only `CreateStack` is allowed among the four stack operations; missing or extra resource types deny it. PassRole and the tagged instance plus exact port-forward document session are allowed with MFA. The session-document check set false must not allow. Every MFA-false/missing case must be explicitly denied. Stop if results differ or required context is missing.
 
-After all reviews pass, the administrator can attach the exact drafts. `create-role` and `create-policy` fail safely if their global names already exist; stop and inspect rather than adopting/replacing an existing role or policy.
+### Simulate resource-specific EC2 launch authorization
+
+The EC2 execution policy mirrors the template: Canonical Ubuntu AMI/snapshots; `m7i-flex.large`; IMDSv2 required and hop limit 1; tagged launch template, key pair, subnet, security group, ENI; and an encrypted 40-GiB gp3 root volume (3000 IOPS/125 MiB/s). RunInstances authorization checks each resource type separately, so simulate the individual ARN/context pairs below. These are synthetic resource identifiers; they do not create resources.
+
+```bash
+EXEC_POLICY="$(cat /tmp/hd-devops-cfn-execution-policy.json)"
+SIM_CONTEXT='[{"ContextKeyName":"aws:RequestedRegion","ContextKeyValues":["ap-southeast-1"],"ContextKeyType":"string"},{"ContextKeyName":"aws:RequestTag/Project","ContextKeyValues":["hd-devops"],"ContextKeyType":"string"},{"ContextKeyName":"aws:ResourceTag/Project","ContextKeyValues":["hd-devops"],"ContextKeyType":"string"},{"ContextKeyName":"ec2:Owner","ContextKeyValues":["099720109477"],"ContextKeyType":"string"},{"ContextKeyName":"ec2:InstanceType","ContextKeyValues":["m7i-flex.large"],"ContextKeyType":"string"},{"ContextKeyName":"ec2:MetadataHttpTokens","ContextKeyValues":["required"],"ContextKeyType":"string"},{"ContextKeyName":"ec2:MetadataHttpEndpoint","ContextKeyValues":["enabled"],"ContextKeyType":"string"},{"ContextKeyName":"ec2:MetadataHttpPutResponseHopLimit","ContextKeyValues":["1"],"ContextKeyType":"numeric"},{"ContextKeyName":"ec2:VolumeType","ContextKeyValues":["gp3"],"ContextKeyType":"string"},{"ContextKeyName":"ec2:Encrypted","ContextKeyValues":["true"],"ContextKeyType":"boolean"},{"ContextKeyName":"ec2:VolumeSize","ContextKeyValues":["40"],"ContextKeyType":"numeric"},{"ContextKeyName":"ec2:VolumeIops","ContextKeyValues":["3000"],"ContextKeyType":"numeric"},{"ContextKeyName":"ec2:VolumeThroughput","ContextKeyValues":["125"],"ContextKeyType":"numeric"}]'
+for arn in \
+  "arn:aws:ec2:ap-southeast-1::image/ami-0123456789abcdef0" \
+  "arn:aws:ec2:ap-southeast-1:099720109477:snapshot/snap-0123456789abcdef0" \
+  "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:instance/i-0123456789abcdef0" \
+  "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:launch-template/lt-0123456789abcdef0" \
+  "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:key-pair/hd-devops-k3s-cloudshell" \
+  "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:subnet/subnet-0123456789abcdef0" \
+  "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:security-group/sg-0123456789abcdef0" \
+  "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:network-interface/eni-0123456789abcdef0" \
+  "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:volume/vol-0123456789abcdef0"; do
+  jq -n --arg policy "$EXEC_POLICY" --arg arn "$arn" --argjson context "$SIM_CONTEXT" '{PolicyInputList:[$policy],ActionNames:["ec2:RunInstances"],ResourceArns:[$arn],ContextEntries:$context}' > /tmp/hd-devops-runinstances-sim.json
+  printf '\nResource: %s\n' "$arn"
+  aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-runinstances-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Resource:EvalResourceName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+done
+```
+
+Each of those nine synthetic-resource simulations must return `allowed` with no missing context. Additionally change the instance type to `m7i-flex.xlarge`, the volume size to `41`, the Project tag to another value, and AMI/snapshot owner to another value one at a time; the corresponding resource simulation must not allow `RunInstances`. IAM simulation has limits and does not establish real placement capacity or guarantee CloudFormation rollback.
+
+The following copy-paste checks cover the instance and volume negative cases. They use the exact synthetic ARNs and context from the matching positive checks above:
+
+```bash
+INSTANCE_ARN="arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:instance/i-0123456789abcdef0"
+VOLUME_ARN="arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:volume/vol-0123456789abcdef0"
+jq -n --arg policy "$EXEC_POLICY" --arg arn "$INSTANCE_ARN" --argjson context "$SIM_CONTEXT" '([$context[] | select(.ContextKeyName != "ec2:VolumeType" and .ContextKeyName != "ec2:Encrypted" and .ContextKeyName != "ec2:VolumeSize" and .ContextKeyName != "ec2:VolumeIops" and .ContextKeyName != "ec2:VolumeThroughput")] | . as $ctx | {PolicyInputList:[$policy],ActionNames:["ec2:RunInstances"],ResourceArns:[$arn],ContextEntries:($ctx | map(if .ContextKeyName == "ec2:InstanceType" then .ContextKeyValues=["m7i-flex.xlarge"] else . end))})' > /tmp/hd-devops-runinstances-wrong-type.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-runinstances-wrong-type.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+jq -n --arg policy "$EXEC_POLICY" --arg arn "$VOLUME_ARN" --argjson context "$SIM_CONTEXT" '{PolicyInputList:[$policy],ActionNames:["ec2:RunInstances"],ResourceArns:[$arn],ContextEntries:[$context[] | select(.ContextKeyName == "aws:RequestedRegion" or .ContextKeyName == "aws:RequestTag/Project" or .ContextKeyName == "ec2:VolumeType" or .ContextKeyName == "ec2:Encrypted" or .ContextKeyName == "ec2:VolumeSize" or .ContextKeyName == "ec2:VolumeIops" or .ContextKeyName == "ec2:VolumeThroughput") | if .ContextKeyName == "ec2:VolumeSize" then .ContextKeyValues=["41"] else . end]}' > /tmp/hd-devops-runinstances-wrong-volume.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-runinstances-wrong-volume.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+```
+
+Both negative simulations must be non-allow decisions. Also run the image-owner and Project-tag negative cases by changing the corresponding one context value in the matching image/instance simulation; they must not allow. Keep simulation output sanitized.
+
+For copy-paste image-owner and Project-tag negatives, run:
+
+```bash
+IMAGE_ARN='arn:aws:ec2:ap-southeast-1::image/ami-0123456789abcdef0'
+jq -n --arg policy "$EXEC_POLICY" --arg arn "$IMAGE_ARN" --argjson context "$SIM_CONTEXT" '{PolicyInputList:[$policy],ActionNames:["ec2:RunInstances"],ResourceArns:[$arn],ContextEntries:[$context[] | select(.ContextKeyName == "aws:RequestedRegion" or .ContextKeyName == "ec2:Owner") | if .ContextKeyName == "ec2:Owner" then .ContextKeyValues=["123456789012"] else . end]}' > /tmp/hd-devops-runinstances-wrong-owner.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-runinstances-wrong-owner.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+jq -n --arg policy "$EXEC_POLICY" --arg arn "$INSTANCE_ARN" --argjson context "$SIM_CONTEXT" '{PolicyInputList:[$policy],ActionNames:["ec2:RunInstances"],ResourceArns:[$arn],ContextEntries:[$context[] | select(.ContextKeyName == "aws:RequestedRegion" or .ContextKeyName == "aws:RequestTag/Project" or .ContextKeyName == "ec2:InstanceType" or .ContextKeyName == "ec2:MetadataHttpTokens" or .ContextKeyName == "ec2:MetadataHttpEndpoint" or .ContextKeyName == "ec2:MetadataHttpPutResponseHopLimit") | if .ContextKeyName == "aws:RequestTag/Project" then .ContextKeyValues=["unrelated"] else . end]}' > /tmp/hd-devops-runinstances-wrong-tag.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-runinstances-wrong-tag.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+```
+
+Rollback permissions are intentionally limited to tagged `Project=hd-devops` infrastructure and the exact node role/profile. `ec2:TerminateInstances` is present only in the tagged-resource rollback statement so CloudFormation can unwind a failed create. There is no `ec2:DeleteVolume`, stack delete, stack update or termination-protection permission; the template retains its encrypted root EBS disk when the instance/stack is later removed, so disk charges continue until separately reviewed. CloudFormation's KeyPair rollback check uses `ssm:DeleteParameter` only under `parameter/ec2/keypair/*`; no general Parameter Store write/read access is added. The operator's MFA Deny covers CreateStack, PassRole, and SSM start/resume/terminate; SSM StartSession is restricted to the tagged instance and exact `AWS-StartPortForwardingSession` document with the document-access check required.
+
+### Attach only after administrator review
+
+These commands make account changes; run them only after the administrator approves the findings and simulations. `create-role` and `create-policy` fail if their global names already exist; stop and inspect rather than adopting or replacing an existing role/policy. Preserve `HDDevOpsAmiReadOnly`.
 
 ```bash
 aws iam create-role --role-name hd-devops-k3s-cfn-exec --description 'Scoped CloudFormation execution for hd-devops-k3s' --assume-role-policy-document file:///tmp/hd-devops-cfn-exec-trust-policy.json --tags Key=Project,Value=hd-devops Key=Environment,Value=evaluation
@@ -127,20 +212,53 @@ aws iam create-policy --path /hd-devops/ --policy-name HDDevOpsK3sOperator --des
 aws iam attach-user-policy --user-name hd-devops --policy-arn "arn:aws:iam::${ACCOUNT_ID}:policy/hd-devops/HDDevOpsK3sOperator"
 ```
 
-Then test the attached principal's effective permissions, including account policies and boundaries:
+If organization policy requires pre-attachment validation or a permissions boundary, stop and ask the administrator to apply that process. After attachment, repeat principal-policy simulations using the same JSON payloads with `PolicySourceArn` replacing `PolicyInputList`, and verify allowed/denied cases still match. Remove temporary policy/simulation files after the administrator records sanitized decisions:
+
+Exact principal-policy command examples (run only after attaching the policy) are:
 
 ```bash
 USER_ARN="arn:aws:iam::${ACCOUNT_ID}:user/hd-devops"
-jq --arg principal "$USER_ARN" '{PolicySourceArn:$principal,ActionNames:.ActionNames,ResourceArns:.ResourceArns,ContextEntries:.ContextEntries}' /tmp/hd-devops-operator-sim.json > /tmp/hd-devops-principal-sim.json
-aws iam simulate-principal-policy --cli-input-json file:///tmp/hd-devops-principal-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+jq --arg principal "$USER_ARN" '{PolicySourceArn:$principal,ActionNames:.ActionNames,ResourceArns:.ResourceArns,ContextEntries:.ContextEntries}' /tmp/hd-devops-operator-sim.json > /tmp/hd-devops-principal-operator-sim.json
+aws iam simulate-principal-policy --cli-input-json file:///tmp/hd-devops-principal-operator-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
 jq --arg principal "$USER_ARN" '{PolicySourceArn:$principal,ActionNames:.ActionNames,ResourceArns:.ResourceArns,ContextEntries:.ContextEntries}' /tmp/hd-devops-passrole-sim.json > /tmp/hd-devops-principal-passrole-sim.json
 aws iam simulate-principal-policy --cli-input-json file:///tmp/hd-devops-principal-passrole-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
 jq --arg principal "$USER_ARN" '{PolicySourceArn:$principal,ActionNames:.ActionNames,ResourceArns:.ResourceArns,ContextEntries:.ContextEntries}' /tmp/hd-devops-ssm-sim.json > /tmp/hd-devops-principal-ssm-sim.json
 aws iam simulate-principal-policy --cli-input-json file:///tmp/hd-devops-principal-ssm-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Resource:EvalResourceName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
 ```
 
-Expected: only `CreateStack` is allowed among the four stack actions; `iam:PassRole` is allowed only to the named CloudFormation role; MFA-false and missing-MFA simulations deny create/pass/session. Preserve the existing MFA and read-only policies. Do not grant the operator `DeleteStack`, `UpdateStack`, termination-protection, general IAM, or broad EC2 permissions. Remove temporary policy and simulation files after the administrator records the sanitized decisions: `rm -f /tmp/hd-devops-{operator-policy,cfn-execution-policy,cfn-exec-trust-policy,operator-findings,execution-findings,trust-findings,operator-sim,passrole-sim,ssm-sim,execution-sim,execution-wrong-tag-sim,operator-mfa-false-sim,operator-mfa-missing-sim,passrole-mfa-false-sim,passrole-mfa-missing-sim,ssm-mfa-false-sim,ssm-mfa-missing-sim,principal-sim,principal-passrole-sim,principal-ssm-sim}.json`.
+The EC2 launch checks above are custom-policy simulations for the execution policy. After role creation, run the following principal simulations with the same per-resource inputs; require the same allow/deny outcomes. Do not proceed if effective principal results differ.
 
+```bash
+EXEC_ROLE_ARN="arn:aws:iam::${ACCOUNT_ID}:role/hd-devops-k3s-cfn-exec"
+for arn in \
+  "arn:aws:ec2:ap-southeast-1::image/ami-0123456789abcdef0" \
+  "arn:aws:ec2:ap-southeast-1:099720109477:snapshot/snap-0123456789abcdef0" \
+  "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:instance/i-0123456789abcdef0" \
+  "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:launch-template/lt-0123456789abcdef0" \
+  "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:key-pair/hd-devops-k3s-cloudshell" \
+  "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:subnet/subnet-0123456789abcdef0" \
+  "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:security-group/sg-0123456789abcdef0" \
+  "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:network-interface/eni-0123456789abcdef0" \
+  "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:volume/vol-0123456789abcdef0"; do
+  jq -n --arg principal "$EXEC_ROLE_ARN" --arg arn "$arn" --argjson context "$SIM_CONTEXT" '{PolicySourceArn:$principal,ActionNames:["ec2:RunInstances"],ResourceArns:[$arn],ContextEntries:$context}' > /tmp/hd-devops-principal-runinstances-sim.json
+  aws iam simulate-principal-policy --cli-input-json file:///tmp/hd-devops-principal-runinstances-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Resource:EvalResourceName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+done
+```
+
+Confirm the resulting effective identity configuration and preserve the pre-existing read-only permission:
+
+```bash
+aws iam list-attached-user-policies --user-name hd-devops --query 'AttachedPolicies[].PolicyName' --output table
+aws iam list-role-policies --role-name hd-devops-k3s-cfn-exec --output table
+aws iam get-role --role-name hd-devops-k3s-cfn-exec --query 'Role.AssumeRolePolicyDocument.Statement[].Principal' --output json
+aws iam get-user --user-name hd-devops --query 'User.UserName' --output text
+```
+
+`HDDevOpsAmiReadOnly` and `HDDevOpsK3sOperator` should both remain attached to `hd-devops`; the execution role should show the reviewed trust principal and only `HDDevOpsK3sExecution` as its inline policy. The principal simulations above must show the approved positive decisions and expected implicit/explicit denies. Do not share raw ARNs or account IDs in evidence.
+
+```bash
+rm -f /tmp/hd-devops-{operator-policy,cfn-execution-policy,cfn-exec-trust-policy,operator-findings,execution-findings,trust-findings,operator-sim,resource-types-missing-sim,resource-types-extra-sim,passrole-sim,ssm-sim,ssm-document-check-false-sim,operator-mfa-false-sim,operator-mfa-missing-sim,passrole-mfa-false-sim,passrole-mfa-missing-sim,ssm-mfa-false-sim,ssm-mfa-missing-sim,runinstances-sim,runinstances-wrong-type,runinstances-wrong-volume,runinstances-wrong-owner,runinstances-wrong-tag,principal-operator-sim,principal-passrole-sim,principal-ssm-sim,principal-runinstances-sim}.json
+```
 ## Provisioning (approval required)
 
 Do not run until the owner explicitly approves spending the estimated credits and the account administrator has approved the template and execution role. From CloudShell:

@@ -1,0 +1,458 @@
+name: HealthDastaan CI and deployment
+
+on:
+  pull_request:
+    branches: [development, main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hd-devops-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality:
+    name: Application checks (${{ matrix.component }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - component: backend
+            path: backend
+            node: true
+          - component: web
+            path: web
+            node: true
+          - component: admin
+            path: admin
+            node: true
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.22.3
+          cache: npm
+          cache-dependency-path: src/${{ matrix.path }}/package-lock.json
+      - name: Install dependencies
+        working-directory: src/${{ matrix.path }}
+        run: |
+          if [ "${{ matrix.component }}" = admin ]; then npm ci --legacy-peer-deps; else npm ci; fi
+      - name: Backend checks
+        if: matrix.component == 'backend'
+        working-directory: src/backend
+        run: |
+          npm run db:generate
+          npm exec -- eslint 'src/**/*.ts'
+          npm test -- --runInBand
+          npm run build
+      - name: Web checks
+        if: matrix.component == 'web'
+        working-directory: src/web
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test -- --run
+      - name: Admin checks
+        if: matrix.component == 'admin'
+        working-directory: src/admin
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test -- --run
+      - name: Flutter checks in the pinned SDK image
+        if: matrix.component == 'backend'
+        run: |
+          docker build --file src/mobile/Dockerfile --target test --tag hd-devops-mobile-test:ci src/mobile
+          docker run --rm hd-devops-mobile-test:ci
+
+  image-validation:
+    name: Build and scan (${{ matrix.name }})
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - name: backend
+            context: src/backend
+            file: src/backend/Dockerfile
+            target: backend
+            args: ''
+          - name: ai
+            context: src/backend/ai-service
+            file: src/backend/ai-service/Dockerfile
+            target: ''
+            args: ''
+          - name: web
+            context: src/web
+            file: src/web/Dockerfile
+            target: ''
+            args: NEXT_PUBLIC_API_BASE_URL=http://localhost:4000/v1
+          - name: admin
+            context: src/admin
+            file: src/admin/Dockerfile
+            target: ''
+            args: |
+              NEXT_PUBLIC_API_BASE_URL=http://localhost:4000/v1
+              NEXT_PUBLIC_API_URL=http://localhost:4000/v1
+          - name: mobile-web
+            context: src/mobile
+            file: src/mobile/Dockerfile
+            target: ''
+            args: |
+              API_BASE_URL=http://localhost:4000/v1
+              ENV_NAME=staging
+          - name: postgres
+            context: docker
+            file: docker/Dockerfile
+            target: postgres
+            args: ''
+          - name: db-migrate
+            context: src/backend
+            file: src/backend/Dockerfile
+            target: migration
+            args: ''
+          - name: minio
+            context: docker
+            file: docker/Dockerfile
+            target: minio
+            args: ''
+          - name: minio-init
+            context: docker
+            file: docker/Dockerfile
+            target: minio-init
+            args: ''
+          - name: fhir
+            context: docker
+            file: docker/Dockerfile
+            target: fhir
+            args: ''
+          - name: gateway
+            context: docker
+            file: docker/Dockerfile
+            target: gateway
+            args: ''
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@4d04d5d9486b7bd6fa91e7baf45bbb4f8b9deedd # v4.0.0
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
+          tags: hd-devops-${{ matrix.name }}:ci
+          build-args: ${{ matrix.args }}
+          load: true
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+      - name: Scan image and write complete JSON report
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: hd-devops-${{ matrix.name }}:ci
+          format: json
+          output: trivy-${{ matrix.name }}.json
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          exit-code: '0'
+          timeout: 15m
+      - name: Enforce the high/critical vulnerability threshold
+        run: |
+          node - <<'NODE'
+          const report = require(`./trivy-${process.env.IMAGE_NAME}.json`);
+          const results = (report.Results ?? []).flatMap((result) => result.Vulnerabilities ?? []);
+          const blocked = results.filter((finding) => ['HIGH', 'CRITICAL'].includes(finding.Severity));
+          console.log(`Trivy summary for ${process.env.IMAGE_NAME}: findings=${results.length}, high_or_critical=${blocked.length}`);
+          for (const finding of blocked) {
+            console.log(`${finding.Severity} ${finding.VulnerabilityID} ${finding.PkgName}@${finding.InstalledVersion} fixed=${finding.FixedVersion || 'unfixed'}: ${finding.Title || ''}`);
+          }
+          if (blocked.length) process.exit(1);
+          NODE
+        env:
+          IMAGE_NAME: ${{ matrix.name }}
+      - name: Upload Trivy report even when the security gate fails
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: trivy-${{ matrix.name }}-${{ github.run_id }}
+          path: trivy-${{ matrix.name }}.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  deployment-config:
+    name: Validate deployment configuration
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the preconfigured protected environment and existing-node target
+        env:
+          ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          INSTANCE_ID: ${{ vars.AWS_K3S_INSTANCE_ID }}
+          DOMAIN: ${{ vars.HD_DEVOPS_DOMAIN }}
+        run: |
+          [[ "$ROLE_ARN" =~ ^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$ ]]
+          [[ "$INSTANCE_ID" =~ ^i-[0-9a-f]{8,17}$ ]]
+          [[ "$DOMAIN" =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]]
+
+  image-publish:
+    name: Build, scan and publish (${{ matrix.name }})
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [quality, deployment-config]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - name: backend
+            context: src/backend
+            file: src/backend/Dockerfile
+            target: backend
+            args: ''
+          - name: ai
+            context: src/backend/ai-service
+            file: src/backend/ai-service/Dockerfile
+            target: ''
+            args: ''
+          - name: web
+            context: src/web
+            file: src/web/Dockerfile
+            target: ''
+            args: |
+              NEXT_PUBLIC_API_BASE_URL=https://${{ vars.HD_DEVOPS_DOMAIN }}/v1
+          - name: admin
+            context: src/admin
+            file: src/admin/Dockerfile
+            target: ''
+            args: |
+              NEXT_PUBLIC_API_BASE_URL=https://${{ vars.HD_DEVOPS_DOMAIN }}/v1
+              NEXT_PUBLIC_API_URL=https://${{ vars.HD_DEVOPS_DOMAIN }}/v1
+          - name: mobile-web
+            context: src/mobile
+            file: src/mobile/Dockerfile
+            target: ''
+            args: |
+              API_BASE_URL=https://${{ vars.HD_DEVOPS_DOMAIN }}/v1
+              ENV_NAME=staging
+          - name: postgres
+            context: docker
+            file: docker/Dockerfile
+            target: postgres
+            args: ''
+          - name: db-migrate
+            context: src/backend
+            file: src/backend/Dockerfile
+            target: migration
+            args: ''
+          - name: minio
+            context: docker
+            file: docker/Dockerfile
+            target: minio
+            args: ''
+          - name: minio-init
+            context: docker
+            file: docker/Dockerfile
+            target: minio-init
+            args: ''
+          - name: fhir
+            context: docker
+            file: docker/Dockerfile
+            target: fhir
+            args: ''
+          - name: gateway
+            context: docker
+            file: docker/Dockerfile
+            target: gateway
+            args: ''
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@4d04d5d9486b7bd6fa91e7baf45bbb4f8b9deedd # v4.0.0
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
+          tags: hd-devops-${{ matrix.name }}:ci
+          build-args: ${{ matrix.args }}
+          load: true
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+      - name: Scan image and write complete JSON report
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: hd-devops-${{ matrix.name }}:ci
+          format: json
+          output: trivy-${{ matrix.name }}.json
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          exit-code: '0'
+          timeout: 15m
+      - name: Enforce the high/critical vulnerability threshold
+        run: |
+          node - <<'NODE'
+          const report = require(`./trivy-${process.env.IMAGE_NAME}.json`);
+          const results = (report.Results ?? []).flatMap((result) => result.Vulnerabilities ?? []);
+          const blocked = results.filter((finding) => ['HIGH', 'CRITICAL'].includes(finding.Severity));
+          console.log(`Trivy summary for ${process.env.IMAGE_NAME}: findings=${results.length}, high_or_critical=${blocked.length}`);
+          if (blocked.length) process.exit(1);
+          NODE
+        env:
+          IMAGE_NAME: ${{ matrix.name }}
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        if: always()
+        with:
+          name: trivy-${{ matrix.name }}-${{ github.run_id }}
+          path: trivy-${{ matrix.name }}.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish immutable SHA and latest tags
+        env:
+          IMAGE: ghcr.io/abdulrafay300/healthdastaan-devops-${{ matrix.name }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          docker tag "hd-devops-${{ matrix.name }}:ci" "$IMAGE:sha-$COMMIT_SHA"
+          docker tag "hd-devops-${{ matrix.name }}:ci" "$IMAGE:latest"
+          docker push "$IMAGE:sha-$COMMIT_SHA"
+          docker push "$IMAGE:latest"
+
+  deploy:
+    name: Deploy to existing K3s evaluation node
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: image-publish
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.22.3
+      - name: Prepare the pinned screenshot browser
+        run: |
+          npm ci --prefix src/web
+          npx --prefix src/web playwright install --with-deps chromium
+      - id: release
+        name: Read the reviewed UI version
+        run: |
+          node <<'NODE' >> "$GITHUB_OUTPUT"
+          const messages = require('./src/web/messages/en.json');
+          const label = messages.marketing.appVersion;
+          const match = /^App Version: v(\d+\.\d+\.\d+)(?:\s+-.*)?$/.exec(label);
+          if (!match) throw new Error('UI version label must use App Version: vX.Y.Z.');
+          console.log(`version=${match[1]}`);
+          console.log(`label=${label}`);
+          NODE
+      - uses: aws-actions/configure-aws-credentials@a03048d87541d1d9fcf2ecf528a4a65ba9bd7838 # v5.0.0
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-southeast-1
+      - name: Capture before state, deploy through the fixed SSM document, and measure availability
+        env:
+          INSTANCE_ID: ${{ vars.AWS_K3S_INSTANCE_ID }}
+          DOMAIN: ${{ vars.HD_DEVOPS_DOMAIN }}
+          IMAGE_TAG: sha-${{ github.sha }}
+          APP_VERSION: ${{ steps.release.outputs.version }}
+          EXPECTED_LABEL: ${{ steps.release.outputs.label }}
+        run: |
+          set -euo pipefail
+          [[ "$INSTANCE_ID" =~ ^i-[0-9a-f]{8,17}$ ]]
+          [[ "$DOMAIN" =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]]
+          mkdir -p evidence/phase-4
+          curl --fail --silent --show-error "https://$DOMAIN/v1/health/ready" | jq -e '.status == "ready" and .db == "ok" and .rls.enforced == true and .rls.bypassRls == false' >/dev/null
+          node <<'NODE'
+          const { chromium } = require('./src/web/node_modules/playwright');
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+            const response = await page.goto(`https://${process.env.DOMAIN}/`, { waitUntil: 'networkidle' });
+            if (!response || response.status() !== 200) throw new Error('Before screenshot endpoint failed.');
+            await page.screenshot({ path: 'evidence/phase-4/before.png', fullPage: true });
+            await browser.close();
+          })().catch((error) => { console.error(error.message); process.exit(1); });
+          NODE
+          (while true; do
+            code="$(curl --silent --output /dev/null --max-time 8 --write-out '%{http_code}' "https://$DOMAIN/")" || code=000
+            printf '%s,%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$code"
+            sleep 2
+          done) > evidence/phase-4/rollout-uptime.csv &
+          probe_pid=$!
+          trap 'kill "$probe_pid" 2>/dev/null || true' EXIT
+          jq -n --arg imageTag "$IMAGE_TAG" --arg appVersion "$APP_VERSION" '{imageTag:[$imageTag],appVersion:[$appVersion]}' > /tmp/hd-devops-ssm-parameters.json
+          command_id="$(aws ssm send-command --region ap-southeast-1 --instance-ids "$INSTANCE_ID" --document-name HDDevOpsDeployRelease --parameters file:///tmp/hd-devops-ssm-parameters.json --timeout-seconds 900 --query 'Command.CommandId' --output text)"
+          deadline=$((SECONDS + 920))
+          while (( SECONDS < deadline )); do
+            status="$(aws ssm get-command-invocation --region ap-southeast-1 --command-id "$command_id" --instance-id "$INSTANCE_ID" --query Status --output text 2>/dev/null || true)"
+            case "$status" in
+              Success) break ;;
+              Failed|Cancelled|TimedOut|Undeliverable|Terminated) echo "SSM deployment ended with status $status" >&2; exit 1 ;;
+            esac
+            sleep 5
+          done
+          [[ "${status:-}" == Success ]] || { echo 'SSM deployment timed out.' >&2; exit 1; }
+          sleep 10
+          kill "$probe_pid" 2>/dev/null || true
+          wait "$probe_pid" 2>/dev/null || true
+          trap - EXIT
+          awk -F, '
+            $2 !~ /^2[0-9][0-9]$/ { bad++ }
+            END {
+              printf "Public rollout probe: samples=%d failures=%d\n", NR, bad
+              exit (NR < 2 || bad > 0)
+            }
+          ' evidence/phase-4/rollout-uptime.csv
+          curl --fail --silent --show-error "https://$DOMAIN/v1/health/ready" | jq -e --arg version "$APP_VERSION" '.status == "ready" and .db == "ok" and .hapi == "ok" and .version == $version and .rls.enforced == true and .rls.bypassRls == false' >/dev/null
+          curl --fail --silent --show-error "https://$DOMAIN/" | grep -F "$EXPECTED_LABEL" >/dev/null
+          for url in "https://$DOMAIN/" "https://admin.$DOMAIN/login" "https://mobile.$DOMAIN/"; do
+            status="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 20 "$url")"
+            [[ "$status" == 200 ]] || { echo "FAIL frontend endpoint returned $status" >&2; exit 1; }
+          done
+          for method in GET POST; do
+            path=/
+            [[ "$method" == GET ]] || path=/v1/health/ready
+            response="$(curl --silent --request "$method" --dump-header - --output /dev/null --write-out $'\n%{http_code}' --max-time 20 "http://$DOMAIN$path")"
+            status="${response##*$'\n'}"
+            location="$(printf '%s\n' "${response%$'\n'*}" | awk 'tolower($1) == "location:" {sub("\r$", "", $2); print $2; exit}')"
+            if [[ "$method" == POST ]]; then [[ "$status" =~ ^(307|308)$ ]]; else [[ "$status" =~ ^(301|307|308)$ ]]; fi
+            [[ "$location" == "https://$DOMAIN/"* || "$location" == "https://$DOMAIN:443/"* ]]
+          done
+          echo 'PASS: API readiness, deployed version, RLS, and frontend version label verified.'
+          node <<'NODE'
+          const { chromium } = require('./src/web/node_modules/playwright');
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+            const response = await page.goto(`https://${process.env.DOMAIN}/`, { waitUntil: 'networkidle' });
+            if (!response || response.status() !== 200) throw new Error('After screenshot endpoint failed.');
+            if (!(await page.getByText(process.env.EXPECTED_LABEL, { exact: true }).count())) throw new Error('Expected release label not visible.');
+            await page.screenshot({ path: 'evidence/phase-4/after.png', fullPage: true });
+            await browser.close();
+          })().catch((error) => { console.error(error.message); process.exit(1); });
+          NODE
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        if: always()
+        with:
+          name: phase-4-deployment-${{ github.run_id }}
+          path: evidence/phase-4/
+          if-no-files-found: warn
+          retention-days: 30

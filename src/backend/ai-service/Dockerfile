@@ -1,11 +1,7 @@
-FROM python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS base
+FROM python:3.12-alpine3.23@sha256:545c16f72456e1861ce634f615cb3ec858099c4e989a441f9b1a9345d3361752 AS base
 
-# Keep the security updates in the shared base for build and runtime.
-RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources \
-    && apt-get -o Acquire::Retries=3 update \
-    && apt-get -o Acquire::Retries=3 install -y --no-install-recommends --only-upgrade \
-        libc-bin libc6 libssl3t64 openssl openssl-provider-legacy libzstd1 \
-    && rm -rf /var/lib/apt/lists/*
+# Apply current Alpine security updates in the shared base for build and runtime.
+RUN apk upgrade --no-cache
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

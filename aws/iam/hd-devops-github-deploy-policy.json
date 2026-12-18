@@ -1,0 +1,27 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InvokeOnlyReviewedReleaseDocument",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
+      "Resource": "arn:aws:ssm:ap-southeast-1:<ACCOUNT_ID>:document/HDDevOpsDeployRelease"
+    },
+    {
+      "Sid": "InvokeOnlyForTaggedDevOpsInstance",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
+      "Resource": "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:instance/*",
+      "Condition": {
+        "StringEquals": { "ssm:resourceTag/Project": "hd-devops" }
+      }
+    },
+    {
+      "Sid": "ReadCommandCompletionInSingapore",
+      "Effect": "Allow",
+      "Action": [ "ssm:GetCommandInvocation", "ssm:ListCommandInvocations" ],
+      "Resource": "*",
+      "Condition": { "StringEquals": { "aws:RequestedRegion": "ap-southeast-1" } }
+    }
+  ]
+}

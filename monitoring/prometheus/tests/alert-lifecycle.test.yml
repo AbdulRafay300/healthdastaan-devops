@@ -1,0 +1,35 @@
+rule_files:
+  - /etc/prometheus/tests/alert-rules.yml
+evaluation_interval: 1m
+tests:
+  - name: normal-traffic-below-minimum
+    interval: 1m
+    input_series:
+      - series: 'hd_devops_http_requests_total{method="GET",route="/health",status_code="200"}'
+        values: '0+1x5'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: HealthDastaanBackendHigh5xxRate
+        exp_alerts: []
+  - name: pending-firing-and-resolved
+    interval: 1m
+    input_series:
+      - series: 'hd_devops_http_requests_total{method="GET",route="/health",status_code="200"}'
+        values: '0 10 20 30 40 50 1050 2050 3050 4050'
+      - series: 'hd_devops_http_requests_total{method="GET",route="/health",status_code="500"}'
+        values: '0+10x9'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: HealthDastaanBackendHigh5xxRate
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: HealthDastaanBackendHigh5xxRate
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: Backend 5xx rate is above 5 percent
+              description: More than 5 percent of backend requests returned 5xx for 2 minutes with at least 3 requests per minute.
+      - eval_time: 7m
+        alertname: HealthDastaanBackendHigh5xxRate
+        exp_alerts: []

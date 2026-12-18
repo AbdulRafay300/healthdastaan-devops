@@ -4,7 +4,10 @@
 # Stage 1: Dependencies Cache
 # Pinned to Node.js 22 LTS (Alpine)
 # -----------------------------------------------------------------------------
-FROM node:22.22.3-alpine3.23@sha256:968df39aedcea65eeb078fb336ed7191baf48f972b4479711397108be0966920 AS deps
+FROM node:22.22.3-alpine3.23@sha256:968df39aedcea65eeb078fb336ed7191baf48f972b4479711397108be0966920 AS base
+RUN apk upgrade --no-cache
+
+FROM base AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
@@ -17,7 +20,7 @@ RUN npm ci
 # Note: Next.js inlines NEXT_PUBLIC_* variables into client bundles AT BUILD TIME.
 # Pass ARG values during docker build if overriding production defaults.
 # -----------------------------------------------------------------------------
-FROM node:22.22.3-alpine3.23@sha256:968df39aedcea65eeb078fb336ed7191baf48f972b4479711397108be0966920 AS builder
+FROM base AS builder
 WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
@@ -38,7 +41,7 @@ RUN npm run build
 # Stage 3: Lightweight Production Runner (Standalone)
 # Runs as non-root user 'nextjs'
 # -----------------------------------------------------------------------------
-FROM node:22.22.3-alpine3.23@sha256:968df39aedcea65eeb078fb336ed7191baf48f972b4479711397108be0966920 AS runner
+FROM base AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production

@@ -1,0 +1,187 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Isolated single-node hd-devops K3s evaluation host in ap-southeast-1. No application data is preloaded.
+Parameters:
+  UbuntuAmiId:
+    Type: AWS::EC2::Image::Id
+    Description: Verified Canonical Ubuntu 24.04.5 LTS image; refresh only with a reviewed template and IAM policy update.
+    Default: ami-0a62fb279d5f0d05e
+    AllowedValues: [ami-0a62fb279d5f0d05e]
+  CloudShellPublicKey:
+    Type: String
+    Description: Public half of a CloudShell-generated Ed25519 key; do not provide the private key.
+    AllowedPattern: '^ssh-ed25519 [A-Za-z0-9+/=]+( .*)?$'
+  InstanceType:
+    Type: String
+    Default: m7i-flex.large
+    AllowedValues: [m7i-flex.large]
+Resources:
+  DevOpsVpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.84.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{Key: Name, Value: hd-devops-k3s-vpc}, {Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}]
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref DevOpsVpc
+      CidrBlock: 10.84.1.0/24
+      MapPublicIpOnLaunch: true
+      Tags: [{Key: Name, Value: hd-devops-k3s-public}, {Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}]
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{Key: Name, Value: hd-devops-k3s-igw}, {Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}]
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: { VpcId: !Ref DevOpsVpc, InternetGatewayId: !Ref InternetGateway }
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref DevOpsVpc
+      Tags: [{Key: Name, Value: hd-devops-k3s-public-rt}, {Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}]
+  PublicRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties: { RouteTableId: !Ref PublicRouteTable, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref InternetGateway }
+  PublicRouteAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PublicSubnet, RouteTableId: !Ref PublicRouteTable }
+  IngressSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Public HTTP redirect and HTTPS ingress only; management uses SSM.
+      VpcId: !Ref DevOpsVpc
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: ACME HTTP-01 and HTTPS redirect }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: Public TLS ingress }
+      SecurityGroupEgress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: Ubuntu package repositories }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: "SSM, registries, K3s releases, ACME and HTTPS dependencies" }
+        - { IpProtocol: udp, FromPort: 53, ToPort: 53, CidrIp: 10.84.0.0/16, Description: VPC DNS resolver }
+        - { IpProtocol: tcp, FromPort: 53, ToPort: 53, CidrIp: 10.84.0.0/16, Description: VPC DNS resolver TCP fallback }
+      Tags: [{Key: Name, Value: hd-devops-k3s-ingress}, {Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}]
+  CloudShellKeyPair:
+    Type: AWS::EC2::KeyPair
+    Properties:
+      KeyName: hd-devops-k3s-cloudshell
+      PublicKeyMaterial: !Ref CloudShellPublicKey
+      Tags: [{Key: Name, Value: hd-devops-k3s-cloudshell}, {Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}]
+  NodeLaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateName: hd-devops-k3s-node
+      LaunchTemplateData:
+        ImageId: !Ref UbuntuAmiId
+        InstanceType: !Ref InstanceType
+        KeyName: !Ref CloudShellKeyPair
+        IamInstanceProfile: { Name: hd-devops-k3s-node-profile }
+        NetworkInterfaces:
+          - DeviceIndex: 0
+            AssociatePublicIpAddress: true
+            DeleteOnTermination: true
+            SubnetId: !Ref PublicSubnet
+            Groups: [!Ref IngressSecurityGroup]
+        MetadataOptions: { HttpTokens: required, HttpPutResponseHopLimit: 1, HttpEndpoint: enabled }
+        BlockDeviceMappings:
+          - DeviceName: /dev/sda1
+            Ebs:
+              VolumeSize: 40
+              VolumeType: gp3
+              Iops: 3000
+              Throughput: 125
+              Encrypted: true
+              DeleteOnTermination: false
+        TagSpecifications:
+          - ResourceType: instance
+            Tags: [{Key: Name, Value: hd-devops-k3s-node}, {Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}]
+          - ResourceType: volume
+            Tags: [{Key: Name, Value: hd-devops-k3s-root}, {Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}, {Key: Retain, Value: true}]
+          - ResourceType: network-interface
+            Tags: [{Key: Name, Value: hd-devops-k3s-eni}, {Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}]
+        UserData:
+          Fn::Base64: |
+            #!/bin/bash
+            set -euo pipefail
+            exec > >(tee -a /var/log/hd-devops-bootstrap.log | logger -t hd-devops-bootstrap -s 2>/dev/console) 2>&1
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update
+            apt-get install -y --no-install-recommends ca-certificates curl dnsutils jq unzip snapd
+            mkdir -p -m 0700 /etc/rancher/k3s
+            cat >/etc/rancher/k3s/config.yaml <<'K3SCONFIG'
+            write-kubeconfig-mode: "0600"
+            secrets-encryption: true
+            K3SCONFIG
+            K3S_VERSION='v1.34.11+k3s1'
+            K3S_TAG="$(printf '%s' "$K3S_VERSION" | sed 's/+/%2B/')"
+            K3S_RELEASE="https://github.com/k3s-io/k3s/releases/download/$K3S_TAG"
+            curl --fail --location --retry 3 "$K3S_RELEASE/k3s" -o /usr/local/bin/k3s
+            curl --fail --location --retry 3 "$K3S_RELEASE/sha256sum-amd64.txt" -o /tmp/k3s-sha256.txt
+            (cd /usr/local/bin && grep ' k3s$' /tmp/k3s-sha256.txt | sha256sum --check --status)
+            chmod 0755 /usr/local/bin/k3s
+            HELM_VERSION='v4.3.3'
+            curl --fail --location --retry 3 "https://get.helm.sh/helm-$HELM_VERSION-linux-amd64.tar.gz" -o /tmp/helm.tar.gz
+            echo '6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656  /tmp/helm.tar.gz' | sha256sum --check --status
+            tar -xzf /tmp/helm.tar.gz -C /tmp linux-amd64/helm
+            install -m 0755 /tmp/linux-amd64/helm /usr/local/bin/helm
+            rm -f /tmp/helm.tar.gz /tmp/linux-amd64/helm
+            rmdir /tmp/linux-amd64
+            ln -sfn /usr/local/bin/k3s /usr/local/bin/kubectl
+            ln -sfn /usr/local/bin/k3s /usr/local/bin/crictl
+            ln -sfn /usr/local/bin/k3s /usr/local/bin/ctr
+            cat >/etc/systemd/system/k3s.service <<'K3SUNIT'
+            [Unit]
+            Description=Lightweight Kubernetes
+            Documentation=https://docs.k3s.io/
+            Wants=network-online.target
+            After=network-online.target
+            [Service]
+            Type=notify
+            KillMode=process
+            Delegate=yes
+            LimitNOFILE=1048576
+            LimitNPROC=infinity
+            LimitCORE=infinity
+            TasksMax=infinity
+            TimeoutStartSec=0
+            Restart=always
+            RestartSec=5s
+            ExecStart=/usr/local/bin/k3s server
+            [Install]
+            WantedBy=multi-user.target
+            K3SUNIT
+            chmod 0644 /etc/systemd/system/k3s.service
+            systemctl daemon-reload
+            systemctl enable --now k3s
+            if ! snap list amazon-ssm-agent >/dev/null 2>&1; then snap install amazon-ssm-agent --classic; fi
+            snap start amazon-ssm-agent
+            install -d -m 0700 /root/.ssh
+            printf '%s\n' 'PasswordAuthentication no' 'PermitRootLogin no' 'MaxAuthTries 3' >/etc/ssh/sshd_config.d/90-hd-devops.conf
+            /usr/sbin/sshd -t
+            if systemctl is-active --quiet ssh.service; then
+              systemctl reload ssh.service
+            elif systemctl is-active --quiet ssh.socket; then
+              # Socket activation will launch sshd with the validated configuration on demand.
+              true
+            else
+              systemctl start ssh.service
+            fi
+      TagSpecifications:
+        - ResourceType: launch-template
+          Tags: [{Key: Name, Value: hd-devops-k3s-launch-template}, {Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}]
+  K3sNode:
+    Type: AWS::EC2::Instance
+    DependsOn: PublicRouteAssociation
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref NodeLaunchTemplate
+        Version: !GetAtt NodeLaunchTemplate.LatestVersionNumber
+      DisableApiTermination: true
+      Tags: [{Key: Name, Value: hd-devops-k3s-node}, {Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}]
+Outputs:
+  InstanceId: {Value: !Ref K3sNode}
+  PublicIp: {Value: !GetAtt K3sNode.PublicIp}
+  PublicDns: {Value: !GetAtt K3sNode.PublicDnsName}
+  SecurityGroupId: {Value: !Ref IngressSecurityGroup}
+  VpcId: {Value: !Ref DevOpsVpc}

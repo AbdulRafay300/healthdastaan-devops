@@ -1,0 +1,18 @@
+schemaVersion: '2.2'
+description: Deploy one immutable HealthDastaan release to the existing tagged K3s evaluation node.
+parameters:
+  imageTag:
+    type: String
+    description: Full SHA-derived tag published by the trusted main-branch workflow.
+    allowedPattern: '^sha-[0-9a-f]{40}$'
+  appVersion:
+    type: String
+    description: Semantic application version recorded by the reviewed source change.
+    allowedPattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+mainSteps:
+  - action: aws:runShellScript
+    name: deployReviewedRelease
+    inputs:
+      timeoutSeconds: '900'
+      runCommand:
+        - 'sudo -n /opt/hd-devops/scripts/aws/deploy-release.sh "{{ imageTag }}" "{{ appVersion }}"'

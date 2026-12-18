@@ -7,6 +7,11 @@ metadata:
     app.kubernetes.io/part-of: hd-devops
 spec:
   ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.tlsEnabled }}
+  tls:
+    - hosts: [{{ .Values.ingress.host | quote }}]
+      secretName: {{ .Values.ingress.tlsSecretName }}
+  {{- end }}
   rules:
     - host: {{ .Values.ingress.host }}
       http:
@@ -32,6 +37,11 @@ metadata:
     app.kubernetes.io/part-of: hd-devops
 spec:
   ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.tlsEnabled }}
+  tls:
+    - hosts: [{{ .Values.ingress.adminHost | quote }}]
+      secretName: {{ .Values.ingress.tlsSecretName }}
+  {{- end }}
   rules:
     - host: {{ .Values.ingress.adminHost }}
       http:
@@ -51,6 +61,11 @@ metadata:
     app.kubernetes.io/part-of: hd-devops
 spec:
   ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.tlsEnabled }}
+  tls:
+    - hosts: [{{ .Values.ingress.mobileHost | quote }}]
+      secretName: {{ .Values.ingress.tlsSecretName }}
+  {{- end }}
   rules:
     - host: {{ .Values.ingress.mobileHost }}
       http:

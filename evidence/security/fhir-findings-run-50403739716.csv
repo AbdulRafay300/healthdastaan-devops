@@ -1,0 +1,20 @@
+﻿"Severity","CVE","Package","Installed","Fixed"
+"HIGH","CVE-2026-136270","libc-bin","2.41-12+deb13u5","2.41-12+deb13u6"
+"HIGH","CVE-2026-136270","libc6","2.41-12+deb13u5","2.41-12+deb13u6"
+"HIGH","CVE-2026-113351","libexpat1","2.9.0-1~deb13u1",
+"HIGH","CVE-2026-115506","libexpat1","2.9.0-1~deb13u1",
+"HIGH","CVE-2026-117610","libexpat1","2.9.0-1~deb13u1",
+"HIGH","CVE-2026-118370","libexpat1","2.9.0-1~deb13u1",
+"HIGH","CVE-2026-137992","libexpat1","2.9.0-1~deb13u1",
+"HIGH","CVE-2026-76642","libuuid1","2.41.5-0+deb13u1",
+"HIGH","CVE-2026-78408","libuuid1","2.41.5-0+deb13u1",
+"HIGH","CVE-2026-78409","libuuid1","2.41.5-0+deb13u1",
+"HIGH","CVE-2026-78410","libuuid1","2.41.5-0+deb13u1",
+"HIGH","CVE-2026-102554","com.google.guava:guava","32.1.2-jre","33.7.2-android"
+"CRITICAL","CVE-2026-33701","io.opentelemetry.javaagent:opentelemetry-javaagent","2.24.0","2.26.1"
+"CRITICAL","CVE-2026-55276","org.apache.tomcat.embed:tomcat-embed-core","11.0.22","11.0.23, 10.1.56, 9.0.119"
+"CRITICAL","CVE-2026-65182","org.apache.tomcat.embed:tomcat-embed-core","11.0.22","11.0.25, 10.1.58, 9.0.121"
+"CRITICAL","CVE-2026-65637","org.apache.tomcat.embed:tomcat-embed-core","11.0.22","11.0.25, 10.1.59, 9.0.121"
+"CRITICAL","CVE-2026-65905","org.apache.tomcat.embed:tomcat-embed-core","11.0.22","11.0.25, 10.1.58, 9.0.121"
+"CRITICAL","CVE-2026-68525","org.apache.tomcat.embed:tomcat-embed-core","11.0.22","11.0.25, 10.1.58, 9.0.121"
+"HIGH","CVE-2026-53404","org.apache.tomcat.embed:tomcat-embed-core","11.0.22","11.0.23, 10.1.56, 9.0.119"

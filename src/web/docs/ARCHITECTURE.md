@@ -1,8 +1,8 @@
-> Status: Current | Last updated: 2026-12-14
+> Status: Current | Last updated: 2026-12-18
 
 # Web architecture
 
-Next.js 16 App Router, React 19 and TypeScript deliver public information and separate clinician and organization portals. Tailwind CSS 4 styles the UI. React Hook Form and Zod handle form input. `src/app` owns routes and layouts, `src/features` owns workflows and services, `src/components` owns UI and shells, `src/lib` owns transport, config and auth, and `src/i18n` and `messages` own localization.
+Next.js 16 App Router, React 19 and TypeScript deliver public information and separate clinician and organization portals. Tailwind CSS 4 styles the UI. React Hook Form and Zod handle form input. `src/app` owns routes and layouts, `src/features` owns workflows and services, `src/components` owns UI and shells, `src/lib` owns transport, config and auth, and `src/i18n` and `messages` own localization. The public footer shows the release version in both locales using the localized `marketing.appVersion` message; this is updated through the reviewed release change.
 
 ## Page routes
 

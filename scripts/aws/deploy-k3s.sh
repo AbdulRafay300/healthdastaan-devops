@@ -6,7 +6,13 @@ if [[ "$(id -u)" -ne 0 ]]; then
   echo 'Run this script through the SSM-forwarded SSH session with sudo.' >&2
   exit 2
 fi
-for tool in kubectl helm curl openssl base64 jq; do command -v "$tool" >/dev/null || { echo "BLOCKED: missing $tool." >&2; exit 3; }; done
+for tool in kubectl helm curl openssl base64 jq dig; do command -v "$tool" >/dev/null || { echo "BLOCKED: missing $tool." >&2; exit 3; }; done
+
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+if [[ ! -r "$KUBECONFIG" ]]; then
+  echo 'BLOCKED: readable K3s kubeconfig is required for both kubectl and Helm.' >&2
+  exit 12
+fi
 
 readonly ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly CHART="${ROOT}/charts/healthdastaan"
@@ -27,15 +33,31 @@ readonly MOBILE_DOMAIN="mobile.${HD_DEVOPS_DOMAIN}"
 IMDS_TOKEN="$(curl --fail --silent --show-error --max-time 3 -X PUT -H 'X-aws-ec2-metadata-token-ttl-seconds: 60' http://169.254.169.254/latest/api/token)"
 PUBLIC_IP="$(curl --fail --silent --show-error --max-time 3 -H "X-aws-ec2-metadata-token: ${IMDS_TOKEN}" http://169.254.169.254/latest/meta-data/public-ipv4)"
 unset IMDS_TOKEN
+dns_records() {
+  local host="$1" record_type="$2" response status
+  if ! response="$(dig +time=3 +tries=1 +noall +comments +answer "$host" "$record_type" 2>/dev/null)"; then
+    return 1
+  fi
+  status="$(sed -n 's/.*status: \([^, ]*\),.*/\1/p' <<<"$response")"
+  [[ "$status" == 'NOERROR' ]] || return 1
+  awk -v type="$record_type" '$3 == "IN" && $4 == type { print $5 }' <<<"$response"
+}
+
 for host in "$HD_DEVOPS_DOMAIN" "$ADMIN_DOMAIN" "$MOBILE_DOMAIN"; do
-  if ! getent ahostsv4 "$host" | awk '{print $1}' | grep -Fxq "$PUBLIC_IP"; then
+  if ! a_records="$(dns_records "$host" A)"; then
+    echo "BLOCKED: DNS A lookup failed for $host; refusing certificate issuance." >&2
+    exit 7
+  fi
+  if ! grep -Fxq "$PUBLIC_IP" <<<"$a_records"; then
     echo "BLOCKED: $host must resolve to this node's public IPv4 before certificate issuance." >&2
     exit 7
   fi
-done
-for host in "$HD_DEVOPS_DOMAIN" "$ADMIN_DOMAIN" "$MOBILE_DOMAIN"; do
-  if getent ahostsv6 "$host" >/dev/null 2>&1; then
-    echo "BLOCKED: remove the unverified AAAA record for $host or ensure it routes to this host." >&2
+  if ! aaaa_records="$(dns_records "$host" AAAA)"; then
+    echo "BLOCKED: DNS AAAA lookup could not be verified for $host; refusing certificate issuance." >&2
+    exit 8
+  fi
+  if [[ -n "$aaaa_records" ]]; then
+    echo "BLOCKED: remove the AAAA record for $host or verify that IPv6 routes to this node." >&2
     exit 8
   fi
 done
@@ -142,7 +164,7 @@ metadata:
 spec:
   valuesContent: |-
     additionalArguments:
-      - --entryPoints.web.http.redirections.entryPoint.to=websecure
+      - --entryPoints.web.http.redirections.entryPoint.to=:443
       - --entryPoints.web.http.redirections.entryPoint.scheme=https
 REDIRECT
 kubectl apply -f /tmp/hd-devops-traefik-redirect.yaml >/dev/null

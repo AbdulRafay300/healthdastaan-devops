@@ -224,6 +224,7 @@ export function PublicFooter() {
             <span className="text-hd-caption text-hd-secondary inline-flex items-center gap-1 font-semibold">
               <span>{t("marketing.privacyGovernance")}</span>
             </span>
+            <span>{t("marketing.appVersion")}</span>
           </div>
 
           <div className="flex items-center gap-3">

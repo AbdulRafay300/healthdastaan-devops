@@ -1,0 +1,25 @@
+{
+  "annotations": { "list": [] },
+  "editable": false,
+  "graphTooltip": 1,
+  "panels": [
+    { "datasource": { "type": "prometheus", "uid": "prometheus" }, "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] }, "gridPos": { "h": 7, "w": 12, "x": 0, "y": 0 }, "id": 1, "targets": [{ "expr": "sum(rate(hd_devops_http_requests_total[5m]))", "legendFormat": "requests/sec", "refId": "A" }], "title": "Request rate", "type": "timeseries" },
+    { "datasource": { "type": "prometheus", "uid": "prometheus" }, "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] }, "gridPos": { "h": 7, "w": 12, "x": 12, "y": 0 }, "id": 2, "targets": [{ "expr": "histogram_quantile(0.95, sum by (le) (rate(hd_devops_http_request_duration_seconds_bucket[5m])))", "legendFormat": "p95", "refId": "A" }, { "expr": "histogram_quantile(0.99, sum by (le) (rate(hd_devops_http_request_duration_seconds_bucket[5m])))", "legendFormat": "p99", "refId": "B" }], "title": "Backend P95 / P99 latency", "type": "timeseries" },
+    { "datasource": { "type": "prometheus", "uid": "prometheus" }, "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 }, "overrides": [] }, "gridPos": { "h": 7, "w": 8, "x": 0, "y": 7 }, "id": 3, "targets": [{ "expr": "((sum(rate(hd_devops_http_requests_total{status_code=~\"5..\"}[5m])) / clamp_min(sum(rate(hd_devops_http_requests_total[5m])), 0.001)) and sum(rate(hd_devops_http_requests_total[5m])) > 0.05) or vector(0)", "legendFormat": "5xx ratio", "refId": "A" }], "title": "HTTP 5xx ratio", "type": "timeseries" },
+    { "datasource": { "type": "prometheus", "uid": "prometheus" }, "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] }, "gridPos": { "h": 7, "w": 8, "x": 8, "y": 7 }, "id": 4, "targets": [{ "expr": "sum(kube_pod_status_ready{namespace=\"hd-devops\",condition=\"true\"})", "legendFormat": "ready pods", "refId": "A" }, { "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=\"hd-devops\"}[15m]))", "legendFormat": "restarts (15m)", "refId": "B" }], "title": "Availability and restarts", "type": "timeseries" },
+    { "datasource": { "type": "prometheus", "uid": "prometheus" }, "fieldConfig": { "defaults": { "unit": "percentunit" }, "overrides": [] }, "gridPos": { "h": 7, "w": 8, "x": 16, "y": 7 }, "id": 5, "targets": [{ "expr": "1 - avg by(instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))", "legendFormat": "{{instance}}", "refId": "A" }], "title": "Node CPU usage", "type": "timeseries" },
+    { "datasource": { "type": "prometheus", "uid": "prometheus" }, "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] }, "gridPos": { "h": 7, "w": 12, "x": 0, "y": 14 }, "id": 6, "targets": [{ "expr": "sum by(pod) (container_memory_working_set_bytes{namespace=\"hd-devops\",container!=\"\"})", "legendFormat": "{{pod}}", "refId": "A" }], "title": "Pod memory", "type": "timeseries" },
+    { "datasource": { "type": "prometheus", "uid": "prometheus" }, "fieldConfig": { "defaults": { "unit": "cores" }, "overrides": [] }, "gridPos": { "h": 7, "w": 12, "x": 12, "y": 14 }, "id": 7, "targets": [{ "expr": "sum by(pod) (rate(container_cpu_usage_seconds_total{namespace=\"hd-devops\",container!=\"\"}[5m]))", "legendFormat": "{{pod}}", "refId": "A" }], "title": "Pod CPU", "type": "timeseries" },
+    { "datasource": { "type": "prometheus", "uid": "prometheus" }, "fieldConfig": { "defaults": { "unit": "percentunit" }, "overrides": [] }, "gridPos": { "h": 7, "w": 12, "x": 0, "y": 21 }, "id": 9, "targets": [{ "expr": "1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)", "legendFormat": "{{instance}}", "refId": "A" }], "title": "Node memory usage", "type": "timeseries" },
+    { "datasource": { "type": "prometheus", "uid": "prometheus" }, "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] }, "gridPos": { "h": 7, "w": 12, "x": 12, "y": 21 }, "id": 10, "targets": [{ "expr": "sum(increase(hd_devops_http_requests_total{status_code=~\"5..\"}[5m])) or vector(0)", "legendFormat": "5xx (5m)", "refId": "A" }], "title": "HTTP 5xx count (last 5 minutes)", "type": "timeseries" },
+    { "datasource": { "type": "loki", "uid": "loki" }, "gridPos": { "h": 10, "w": 24, "x": 0, "y": 28 }, "id": 8, "targets": [{ "expr": "{namespace=\"hd-devops\"}", "queryType": "range", "refId": "A" }], "title": "Application pod logs", "type": "logs" }
+  ],
+  "refresh": "15s",
+  "schemaVersion": 39,
+  "tags": ["hd-devops", "healthdastaan"],
+  "templating": { "list": [] },
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "HealthDastaan DevOps",
+  "uid": "hd-devops-overview",
+  "version": 1
+}

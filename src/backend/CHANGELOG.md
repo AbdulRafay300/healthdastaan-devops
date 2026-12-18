@@ -1,12 +1,16 @@
 # Changelog
 
-> **Status:** Current · **Last updated:** 2026-12-15 · **Owner:** Abdul Rafay · **Source of truth for:** Chronological backend stabilization and documentation hub changes
+> **Status:** Current · **Last updated:** 2026-12-19 · **Owner:** Abdul Rafay · **Source of truth for:** Chronological backend stabilization and documentation hub changes
 
 All notable changes to `healthdastaanbackend` are documented in this file following the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ---
 
 ## [Unreleased]
+
+### Added
+
+- Added a separate private Prometheus listener on `METRICS_PORT` with bounded HTTP method/route/status labels, request counters and latency histograms. Local Kind verification is recorded in the DevOps repository's `evidence/phase-5/verification.md`; it does not change the public API contract.
 
 ### Fixed
 

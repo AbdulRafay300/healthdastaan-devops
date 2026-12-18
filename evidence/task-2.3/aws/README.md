@@ -1,6 +1,6 @@
 # Task 2.3 AWS K3s evidence register
 
-Status: **deployment and recovery facts below are owner-reported**; workstation did not use AWS credentials or APIs, and changed no AWS resources. This folder retains preparation evidence plus sanitized status supplied by the owner. The existing screenshot directory and review ZIP were not modified. Do not treat owner-reported facts as independently verified workstation checks.
+Status: **deployment and recovery facts below are owner-reported**; workstation did not use AWS credentials or APIs, and changed no AWS resources. This folder retains preparation evidence plus sanitized status supplied by the owner. The earlier screenshot directory and review ZIP were not modified. A separate sanitized public homepage baseline is at `evidence/phase-4/before.png`. Do not treat owner-reported facts as independently verified AWS API checks.
 
 ## Prepared artifacts
 
@@ -10,7 +10,7 @@ Status: **deployment and recovery facts below are owner-reported**; workstation 
 - `aws/iam/hd-devops-k3s-node-trust-policy.json`: EC2-only trust document for the administrator-created node role.
 - `scripts/aws/preflight-k3s.sh`: read-only CloudShell capacity-offering, type, AMI and quota check.
 - `scripts/aws/provision-k3s.sh`: approval-gated provisioning script; not executed.
-- `scripts/aws/Publish-Images-GHCR.ps1`: private immutable image preparation/publication; not executed. Requires separate approval to publish.
+- `scripts/aws/Publish-Images-GHCR.ps1`: initial local image publication preparation. Ten images at the immutable `sha-f241c85403c33feb6a5c759afb24803106c6dcd5` tag are owner-reported published; package visibility is not independently verified by this workstation. Future automated publishing is pending Task 2.4.
 - `scripts/aws/deploy-k3s.sh`: generated synthetic credentials and chart install; not executed.
 - `scripts/aws/verify-k3s.sh`: sanitized operational snapshot; not executed.
 - `docs/aws-k3s.md`: prerequisites, cost assumptions, CloudShell steps, security and recovery/teardown guidance.
@@ -74,8 +74,10 @@ Known limits retained: AI inference HTTP 501, incomplete admin MFA verification,
 - SSM port-forward tunnel verified. SSH recovery completed, and the old public key was retired from the running node. Password authentication and root SSH login are disabled.
 - The historical cloud-init error was investigated. The final SSH configuration passed validation and its reload completed successfully. Template logic now tests `sshd -t` before active SSH service reload and tolerates Ubuntu's active socket-activation path.
 - Current evaluation recovery key paths are `$HOME/.ssh/hd-devops-k3s-cloudshell` and `.pub` in CloudShell. Key material was not copied into this repository or evidence.
-- These are supplied live results, not independently queried from this workstation. No AWS API call or resource change was made here. No public app endpoints, authentication, app-data persistence, or rollback result is asserted by this evidence entry.
-- Existing untracked review ZIP and screenshots directory were preserved; no screenshot was added or altered for this source/documentation update.
+- These node and recovery results are supplied by the owner, not independently queried from AWS on this workstation. Public homepage, admin login, mobile web and readiness returned HTTPS 200 during a separate external GET check. The readiness response reported DB and HAPI healthy and RLS enforced with bypass disabled.
+- HTTP GET and method-preserving POST redirects were observed to advertise port 8443 rather than 443. A chart correction is prepared but has not been deployed. This is a live routing FAIL until the reviewed workflow can deploy and verify the fix.
+- No authenticated patient/staff journey, app-data persistence, rollback result or current AWS billing balance is asserted. Current credits/spend remain blocked on CloudShell access.
+- The previous untracked review ZIP and screenshot directory were preserved. The new screenshot is separate under `evidence/phase-4/` and contains only the public unauthenticated homepage.
 
 ## 2026-12-18 deployment-fix synchronization: local evidence
 

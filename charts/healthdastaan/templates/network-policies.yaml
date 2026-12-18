@@ -1,3 +1,4 @@
+{{- $controllerNamespace := .Values.ingress.controllerNamespace | default "traefik" -}}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -19,7 +20,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: {{ .Values.ingress.controllerNamespace }}
+              kubernetes.io/metadata.name: {{ $controllerNamespace }}
           podSelector:
             matchLabels:
               app.kubernetes.io/name: traefik
@@ -39,7 +40,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: {{ .Values.ingress.controllerNamespace }}
+              kubernetes.io/metadata.name: {{ $controllerNamespace }}
           podSelector:
             matchLabels:
               app.kubernetes.io/name: traefik
@@ -59,7 +60,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: {{ .Values.ingress.controllerNamespace }}
+              kubernetes.io/metadata.name: {{ $controllerNamespace }}
           podSelector:
             matchLabels:
               app.kubernetes.io/name: traefik
@@ -79,7 +80,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: {{ .Values.ingress.controllerNamespace }}
+              kubernetes.io/metadata.name: {{ $controllerNamespace }}
           podSelector:
             matchLabels:
               app.kubernetes.io/name: traefik
@@ -99,7 +100,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: {{ .Values.ingress.controllerNamespace }}
+              kubernetes.io/metadata.name: {{ $controllerNamespace }}
           podSelector:
             matchLabels:
               app.kubernetes.io/name: traefik

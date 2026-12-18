@@ -1,0 +1,42 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: hd-devops-backend
+  namespace: monitoring
+  labels:
+    release: hd-monitoring
+spec:
+  namespaceSelector:
+    matchNames: [hd-devops]
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: hd-devops
+      observability: prometheus
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 5s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: hd-devops-alerts
+  namespace: monitoring
+  labels:
+    release: hd-monitoring
+spec:
+  groups:
+    - name: hd-devops.application
+      rules:
+        - alert: HealthDastaanBackendHigh5xxRate
+          expr: |
+            (sum(rate(hd_devops_http_requests_total{status_code=~"5.."}[5m]))
+              / clamp_min(sum(rate(hd_devops_http_requests_total[5m])), 0.001)) > 0.05
+            and sum(rate(hd_devops_http_requests_total[5m])) > 0.05
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: Backend 5xx rate is above 5 percent
+            description: More than 5 percent of backend requests returned 5xx for 2 minutes with at least 3 requests per minute.

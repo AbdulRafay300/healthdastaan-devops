@@ -1,6 +1,6 @@
 # Local Kubernetes deployment
 
-Last verified: 2026-12-17. This profile runs a synthetic-data demonstration in its own Kind cluster, `hd-devops`. It is independent of the original FYP environments and does not stop the separate Compose stack.
+Last verified: 2026-12-19. This profile runs a synthetic-data demonstration in its own Kind cluster, `hd-devops`. It is independent of the original FYP environments and does not stop the separate Compose stack.
 
 ## Prerequisites and deployment
 
@@ -40,14 +40,16 @@ The verification scripts are scoped to context `kind-hd-devops` and namespace `h
 
 See [the executed evidence report](../evidence/phase-2-task-2.3.md). The current successful rollout evidence is [phase-2-task-2.3-rollout-confirmed.csv](../evidence/phase-2-task-2.3-rollout-confirmed.csv).
 
+The isolated monitoring profile is installed separately in namespace `monitoring`; it uses private ClusterIP Services and a local port-forward only. See [Local observability](monitoring.md) and its [verified targets, dashboard, Loki and alert evidence](../evidence/phase-5/verification.md).
+
 ## Chart profiles and image tags
 
-`charts/healthdastaan` contains the reusable workloads, services, probes, resource policy, NetworkPolicies, ingress, initialization Jobs, and PVC definitions. `values.yaml` is the Kind profile and uses preloaded local images with `imagePullPolicy: Never`. `values-k3s.yaml` is a future configuration template using immutable commit-SHA image tag placeholders and `IfNotPresent`; it is not a deployed or production-ready K3s profile. Build the web and Flutter images with public local endpoints baked into their frontend bundles; do not pass credentials as build arguments.
+`charts/healthdastaan` contains the reusable workloads, services, probes, resource policy, NetworkPolicies, ingress, initialization Jobs, and PVC definitions. `values.yaml` is the Kind profile and uses preloaded local images with `imagePullPolicy: Never`. `values-k3s.yaml` is the K3s profile used by the owner-reported evaluation deployment and uses immutable commit-SHA tag inputs with `IfNotPresent`; this is a single-node evaluation stack, not a production HA design. The workstation has not queried the live Helm values. Build web/mobile images with the intended public HTTPS API origin and never pass credentials as build arguments.
 
-Future registry names follow `ghcr.io/abdulrafay300/healthdastaan-devops-<component>:sha-<full-commit-sha>`. GHCR publishing is pending Task 2.4. Supply a trusted registry, immutable tags, a managed StorageClass and TLS/hostname settings before any K3s deployment.
+Registry names follow `ghcr.io/abdulrafay300/healthdastaan-devops-<component>:sha-<full-commit-sha>`. Ten SHA-tagged images at `sha-f241c85403c33feb6a5c759afb24803106c6dcd5` are owner-reported as published; registry visibility/listing could not be verified with this workstation token. Automated GHCR publishing remains pending Task 2.4. The live evaluation endpoints use HTTPS; the separate Kind profile remains loopback HTTP.
 
 ## Security and known limits
 
 The namespace enforces the restricted Pod Security Admission profile. Application containers run non-root with seccomp, drop Linux capabilities, and set resource requests/limits and probes. NetworkPolicies limit ingress and egress; a direct AI-to-PostgreSQL probe timed out while backend readiness confirmed its permitted database path. Database migration uses a separate role; application and migration roles are neither superusers nor `BYPASSRLS`. PostgreSQL has pgvector and pgcrypto enabled, and RLS remains forced on protected tables.
 
-Only generated local credentials and synthetic application records are used. `.env.secrets/` is ignored and not stored in images or manifests; manifests contain only Secret references. This local demo has no TLS, AWS resources, GHCR automation, Kubernetes CI/CD, or monitoring. AI inference still returns HTTP 501; admin full TOTP enrollment/verification is incomplete; seven moderate dependency advisories remain as documented in the Task 2.2 evidence. Flutter web is a local/staging demonstration only and not for live patient care.
+Only generated local credentials and synthetic application records are used. `.env.secrets/` is ignored and not stored in images or manifests; manifests contain only Secret references. This Kind profile has no public TLS. Its observability and CI/CD implementations are being added on a feature branch and have not run against AWS. AI inference still returns HTTP 501; admin full TOTP enrollment/verification is incomplete; seven moderate dependency advisories remain as documented in the Task 2.2 evidence. Flutter web is a local/staging demonstration only and not for live patient care.

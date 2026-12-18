@@ -8,6 +8,7 @@ if [[ "$(id -u)" -ne 0 ]]; then
 fi
 for tool in kubectl curl jq; do command -v "$tool" >/dev/null || { echo "BLOCKED: missing $tool." >&2; exit 3; }; done
 : "${HD_DEVOPS_DOMAIN:?Set the deployed apex domain.}"
+: "${HD_DEVOPS_EXPECTED_APP_VERSION:=}"
 
 readonly ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly OUT="${ROOT}/evidence/task-2.3/aws"
@@ -70,17 +71,34 @@ for host in "$HD_DEVOPS_DOMAIN" "admin.${HD_DEVOPS_DOMAIN}" "mobile.${HD_DEVOPS_
   status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 15 "https://${host}/")"
   printf '%s https://%s/\n' "$status" "$host"
   [[ "$status" =~ ^(200|301|302|401|403)$ ]] || { echo "FAIL unexpected public response for $host"; exit 4; }
-  redirect_headers="$(curl --silent --show-error --dump-header - --output /dev/null --max-time 15 "http://${host}/")"
-  redirect_status="$(printf '%s\n' "$redirect_headers" | awk 'NR == 1 { print $2 }')"
-  redirect_location="$(printf '%s\n' "$redirect_headers" | awk 'tolower($1) == "location:" { print $2; exit }')"
-  https_redirect=no
-  if [[ "$redirect_location" == https://* ]]; then https_redirect=yes; fi
-  printf '%s http://%s/ redirectsToHttps=%s\n' "$redirect_status" "$host" "$https_redirect"
-  [[ "$redirect_status" =~ ^(301|302|307|308)$ && "$redirect_location" == https://* ]] || { echo "FAIL HTTP does not redirect to HTTPS for $host"; exit 7; }
+  for method in GET POST; do
+    request_path='/'
+    [[ "$method" == GET ]] || request_path='/v1/health/ready'
+    redirect_response="$(curl --silent --show-error --request "$method" --dump-header - --output /dev/null --write-out $'\n%{http_code}' --max-time 15 "http://${host}${request_path}")"
+    redirect_headers="${redirect_response%$'\n'*}"
+    redirect_status="${redirect_response##*$'\n'}"
+    redirect_location="$(printf '%s\n' "$redirect_headers" | awk 'tolower($1) == "location:" { sub("\r$", "", $2); print $2; exit }')"
+    if [[ "$method" == POST ]]; then
+      [[ "$redirect_status" =~ ^(307|308)$ ]] || { echo "FAIL POST redirect must preserve the method (307/308) for $host; got $redirect_status"; exit 7; }
+    else
+      [[ "$redirect_status" =~ ^(301|307|308)$ ]] || { echo "FAIL unexpected GET redirect status for $host: $redirect_status"; exit 7; }
+    fi
+    case "$redirect_location" in
+      "https://${host}/"*|"https://${host}:443/"*) ;;
+      *) echo "FAIL redirect location must use public HTTPS port 443 for $host."; exit 8 ;;
+    esac
+    printf '%s %s http://%s%s -> %s\n' "$method" "$redirect_status" "$host" "$request_path" "$redirect_location"
+  done
 done
-api_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 15 "https://${HD_DEVOPS_DOMAIN}/v1/health/ready")"
-printf '%s https://%s/v1/health/ready\n' "$api_status" "$HD_DEVOPS_DOMAIN"
-[[ "$api_status" == 200 ]] || { echo 'FAIL API readiness endpoint.'; exit 5; }
+readiness_json="$(curl --fail --silent --show-error --max-time 15 "https://${HD_DEVOPS_DOMAIN}/v1/health/ready")"
+printf '%s\n' "$readiness_json" | jq -e '.status == "ready" and .db == "ok" and .hapi == "ok" and .rls.enforced == true and .rls.bypassRls == false' >/dev/null || { echo 'FAIL API readiness, dependencies, or RLS Boolean checks.'; exit 5; }
+api_summary="$(printf '%s\n' "$readiness_json" | jq -er '"status=\(.status) version=\(.version) db=\(.db) hapi=\(.hapi) rlsEnforced=\(.rls.enforced) bypassRls=\(.rls.bypassRls)"')"
+printf '200 https://%s/v1/health/ready %s\n' "$HD_DEVOPS_DOMAIN" "$api_summary"
+if [[ -n "$HD_DEVOPS_EXPECTED_APP_VERSION" ]]; then
+  actual_version="$(printf '%s\n' "$readiness_json" | jq -er '.version')"
+  [[ "$actual_version" == "$HD_DEVOPS_EXPECTED_APP_VERSION" ]] || { echo "FAIL expected application version $HD_DEVOPS_EXPECTED_APP_VERSION; got $actual_version"; exit 9; }
+  echo "PASS application version $actual_version"
+fi
 
 echo
 echo "PASS sanitized operational snapshot: ${REPORT}"

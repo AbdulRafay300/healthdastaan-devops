@@ -1,6 +1,6 @@
-# AWS K3s deployment preparation
+# AWS K3s evaluation deployment and operations
 
-This guide documents one isolated, single-node Ubuntu 24.04 amd64 K3s evaluation host in `ap-southeast-1`; it is not highly available production infrastructure. The owner reports the current CloudFormation stack is `UPDATE_COMPLETE`, with a Ready K3s node and healthy system workloads (details below). These live facts are owner-reported; this workstation makes no AWS API calls. The local AWS CLI login previously returned `TokenExpired`; that login must not be retried. Provisioning remains owner-approval gated.
+This guide documents one isolated, single-node Ubuntu 24.04 amd64 K3s evaluation host in `ap-southeast-1`; it is not highly available production infrastructure. The owner reports the current CloudFormation stack is `UPDATE_COMPLETE`, with a Ready K3s node and healthy system workloads (details below). The deployed application endpoints were externally checked over HTTPS and returned HTTP 200. This workstation makes no AWS API calls; the local AWS CLI session previously returned `TokenExpired` and must not be retried. Any new AWS provisioning or account-side changes remain approval-gated.
 
 ### Current evaluation deployment (owner-reported, 2026-12-18)
 
@@ -9,6 +9,8 @@ This guide documents one isolated, single-node Ubuntu 24.04 amd64 K3s evaluation
 - SSM port-forward tunnel was verified. SSH recovery was completed; the old public key was retired from the running node. Password authentication and root SSH login are disabled.
 - A historical cloud-init error was investigated. The final SSH configuration was validated and the SSH reload completed successfully. The stack now validates `/usr/sbin/sshd -t` before reloading an active `ssh.service`; with Ubuntu socket activation, an active `ssh.socket` is accepted and starts sshd on demand.
 - Recovery key path in the current evaluation CloudShell home: `$HOME/.ssh/hd-devops-k3s-cloudshell` (private) and `$HOME/.ssh/hd-devops-k3s-cloudshell.pub` (public). Do not copy either key into this repository or evidence. These are owner-reported facts; no AWS API was called from this workstation.
+- Public evaluation URLs supplied by the owner: `https://13-229-235-189.sslip.io/`, `https://admin.13-229-235-189.sslip.io/login`, `https://mobile.13-229-235-189.sslip.io/`, and `https://13-229-235-189.sslip.io/v1/health/ready`. A prior workstation GET check returned 200 from each page and the readiness endpoint. HTTP redirects were also checked: GET/POST responses point to public HTTPS port `8443` instead of `443`. The chart fix is prepared in the feature branch; it is not deployed. No authenticated patient/staff journey or current AWS billing check is claimed.
+- Ten private GHCR SHA-tagged images at `sha-f241c85403c33feb6a5c759afb24803106c6dcd5` are owner-reported as published. The registry package API was not available to the workstation token. Automated GHCR publication and rollout are not yet active.
 - The `UPDATE_COMPLETE` status indicates a stack update, not a claim that public application ingress or every application endpoint was verified. Record those checks separately when supplied; do not infer them from node/system readiness.
 
 ## Prerequisites and gates
@@ -464,6 +466,6 @@ Termination protection must be deliberately disabled before deleting the CloudFo
 
 ## Evidence status and limits
 
-`evidence/task-2.3/aws/README.md` records preparation and the owner-reported current node recovery/deployment facts. The existing untracked screenshot directory is preserved; no new screenshot was required for this documentation/policy synchronization. When capturing future evidence, include only necessary node, ready workload, services, ingress, bound PVCs and application screens; redact account IDs, private domains, tokens, session identifiers and secrets. Do not infer public URL, auth, persistence, pod recovery or rollback success from node/system readiness.
+`evidence/task-2.3/aws/README.md` records preparation and the owner-reported current node recovery/deployment facts. The pre-deployment public homepage screenshot is stored separately at `evidence/phase-4/before.png`; the earlier untracked screenshot and review ZIP remain untouched. Capture future node/workload screenshots only after reviewing them for account identifiers, domains, tokens, sessions and secrets. Do not infer authentication, persistence, pod recovery or rollback success from node/system readiness.
 
-Known application limits from Task 2.3 remain: AI inference endpoint returns HTTP 501, admin MFA is not fully verified, and seven moderate dependency advisories were recorded. Automated GHCR publishing is pending Task 2.4. No CI/CD, monitoring or AWS provisioning is included in this preparation.
+Known application limits from Task 2.3 remain: AI inference returns HTTP 501, admin MFA is not fully verified, and seven moderate dependency advisories were recorded. Manual GHCR publication is owner-reported complete; automated publishing is pending Task 2.4. CI/CD and monitoring are being prepared in this feature branch but are not yet live. AWS credits and current account spend remain unverified from this workstation.

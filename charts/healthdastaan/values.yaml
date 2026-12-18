@@ -1,6 +1,6 @@
 namespace: hd-devops
 appVersion: "1.0.0"
-jobRevision: "2"
+jobRevision: "3"
 imagePullPolicy: Never
 storageClassName: ""
 ingress:

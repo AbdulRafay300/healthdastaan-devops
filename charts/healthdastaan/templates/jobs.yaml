@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: hd-devops-db-migrate-{{ .Values.images.migrate.tag | replace "." "-" | replace ":" "-" }}
+  name: hd-devops-db-migrate-{{ printf "%s:%s" .Values.images.migrate.repository .Values.images.migrate.tag | sha256sum | trunc 24 }}
   labels:
     app.kubernetes.io/part-of: hd-devops
     app.kubernetes.io/component: migration
@@ -66,7 +66,7 @@ spec:
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: hd-devops-minio-init-{{ .Values.images.minioInit.tag | replace "." "-" | replace ":" "-" }}-r{{ .Values.jobRevision }}
+  name: hd-devops-minio-init-{{ printf "%s:%s" .Values.images.minioInit.repository .Values.images.minioInit.tag | sha256sum | trunc 24 }}-r{{ .Values.jobRevision }}
   labels:
     app.kubernetes.io/part-of: hd-devops
     app.kubernetes.io/component: storage-init

@@ -1,6 +1,6 @@
 # Environment Configuration Reference
 
-> **Status:** Partial · **Last updated:** 2026-12-17 · **Owner:** Abdul Rafay · **Source of truth for:** Required and optional environment variables from `.env.example`, `src/config/env.validation.ts`, and `src/config/configuration.ts`
+> **Status:** Partial · **Last updated:** 2026-12-19 · **Owner:** Abdul Rafay · **Source of truth for:** Required and optional environment variables from `.env.example`, `src/config/env.validation.ts`, and `src/config/configuration.ts`
 
 The [root Docker stack](../../../../docker/README.md) uses private local PostgreSQL, MinIO, HAPI FHIR and AI endpoints. Compose supplies independently generated secrets to the API and separate database migration job.
 
@@ -16,6 +16,7 @@ Startup enforces fail-fast Zod validation (`validateEnv()` in `src/config/env.va
 |---|---|---|---|
 | `NODE_ENV` | No | `development` | `development`, `production`, or `test` (`test` disables R2 startup crash on dummy URLs and stops the 15s FHIR outbox timer) |
 | `PORT` | No | `3000` | HTTP listen port |
+| `METRICS_PORT` | No | `9464` | Separate internal Prometheus listener. Do not publish this port through public Ingress or host port mappings. |
 | `APP_NAME` | No | `HealthDastaanBackend` | Service identifier |
 | `APP_VERSION` | No | `1.0.0` | Application version |
 | `ENABLE_SWAGGER` | No | `true` in non-prod; `false` in prod | Toggle Swagger in non-production only |

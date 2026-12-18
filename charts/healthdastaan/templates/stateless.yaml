@@ -1,4 +1,7 @@
 {{- $root := . -}}
+{{- $ingressScheme := .Values.ingress.scheme | default "http" -}}
+{{- $ingressHost := .Values.ingress.host | default "localhost" -}}
+{{- $ingressPort := .Values.ingress.externalPort | default ":8088" -}}
 {{- $apps := list
   (dict "name" "backend" "port" 3000 "uid" 1000)
   (dict "name" "ai" "port" 8000 "uid" 10001)
@@ -107,6 +110,10 @@ spec:
           ports:
             - name: http
               containerPort: {{ $app.port }}
+            {{- if eq $name "backend" }}
+            - name: metrics
+              containerPort: 9464
+            {{- end }}
           envFrom:
             - configMapRef:
                 name: hd-devops-runtime
@@ -114,6 +121,8 @@ spec:
           env:
             - name: PORT
               value: "3000"
+            - name: METRICS_PORT
+              value: "9464"
           volumeMounts:
             - name: backend-secrets
               mountPath: /run/secrets
@@ -151,7 +160,7 @@ spec:
             - name: INTERNAL_API_BASE_URL
               value: "http://hd-devops-backend:3000"
             - name: WEB_PUBLIC_ORIGIN
-              value: {{ printf "%s://%s%s" $root.Values.ingress.scheme $root.Values.ingress.host $root.Values.ingress.externalPort | quote }}
+              value: {{ printf "%s://%s%s" $ingressScheme $ingressHost $ingressPort | quote }}
           startupProbe:
             httpGet: { path: /, port: http }
             periodSeconds: 5
@@ -245,6 +254,9 @@ metadata:
   name: hd-devops-{{ $name }}
   labels:
     app.kubernetes.io/part-of: hd-devops
+    {{- if eq $name "backend" }}
+    observability: prometheus
+    {{- end }}
 spec:
   type: ClusterIP
   selector:
@@ -253,6 +265,11 @@ spec:
     - name: http
       port: {{ $app.port }}
       targetPort: http
+    {{- if eq $name "backend" }}
+    - name: metrics
+      port: 9464
+      targetPort: metrics
+    {{- end }}
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget

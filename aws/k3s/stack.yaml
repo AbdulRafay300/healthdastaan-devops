@@ -107,7 +107,7 @@ Resources:
             exec > >(tee -a /var/log/hd-devops-bootstrap.log | logger -t hd-devops-bootstrap -s 2>/dev/console) 2>&1
             export DEBIAN_FRONTEND=noninteractive
             apt-get update
-            apt-get install -y --no-install-recommends ca-certificates curl jq unzip snapd
+            apt-get install -y --no-install-recommends ca-certificates curl dnsutils jq unzip snapd
             mkdir -p -m 0700 /etc/rancher/k3s
             cat >/etc/rancher/k3s/config.yaml <<'K3SCONFIG'
             write-kubeconfig-mode: "0600"

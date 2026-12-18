@@ -70,7 +70,19 @@ foreach ($Image in $Images) {
     $Remote = "$RegistryPrefix-$($Image.Name):$Tag"
     docker tag $Image.Source $Remote
     if ($LASTEXITCODE -ne 0) { throw "Could not tag $($Image.Name)." }
-    docker push $Remote
-    if ($LASTEXITCODE -ne 0) { throw "GHCR push failed for $($Image.Name)." }
+    $PushSucceeded = $false
+    for ($Attempt = 1; $Attempt -le 3; $Attempt++) {
+        docker push $Remote
+        if ($LASTEXITCODE -eq 0) {
+            $PushSucceeded = $true
+            break
+        }
+        if ($Attempt -lt 3) {
+            $DelaySeconds = [int][Math]::Pow(2, $Attempt)
+            Write-Output "GHCR push attempt $Attempt of 3 failed for $($Image.Name); retrying in $DelaySeconds seconds."
+            Start-Sleep -Seconds $DelaySeconds
+        }
+    }
+    if (-not $PushSucceeded) { throw "GHCR push failed after 3 attempts for $($Image.Name)." }
 }
 Write-Output "PASS image push completed for tag $Tag. Confirm all ten GHCR packages are private in GitHub before deployment."

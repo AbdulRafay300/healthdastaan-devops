@@ -22,9 +22,9 @@ Open the web portal at http://localhost:4001, admin at http://localhost:4002, or
 
 See [Docker setup and verification](docker/README.md) for ports, synthetic accounts, isolation, persistence, and future image tags. See the [Phase 2 evidence register](docs/phase-2.md) for verification status.
 
-## AWS K3s evaluation preparation
+## AWS K3s evaluation deployment
 
-An optional isolated AWS K3s deployment package is prepared but has not been provisioned. It uses an explicit approval gate, synthetic credentials, private GHCR images and a user-owned HTTPS domain. See [AWS K3s preparation](docs/aws-k3s.md) for CloudShell-only preflight and deployment steps, IAM review, cost estimates and teardown. The AWS evidence register is under [evidence/task-2.3/aws](evidence/task-2.3/aws/README.md). Do not retry the expired local AWS CLI session; use CloudShell for approved manual AWS commands.
+The owner reports an existing isolated, single-node K3s evaluation stack with public HTTPS endpoints in Singapore. This workstation has no valid AWS session and does not make AWS API calls. The endpoints returned HTTP 200 over HTTPS during the recorded external check, but HTTP redirects still point to port 8443; a chart correction is prepared and awaits reviewed delivery. Current AWS credits and account usage are not verified here. See [AWS K3s guide](docs/aws-k3s.md), the [AWS evidence register](evidence/task-2.3/aws/README.md), and [CI/CD activation prerequisites](docs/ci-cd.md).
 
 ## Local Kubernetes deployment
 
@@ -33,12 +33,14 @@ Task 2.3 uses a dedicated Kind cluster and the reusable Helm chart. It does not 
 ## Planned DevOps Stack
 
 - Docker and Docker Compose
-- Kubernetes (Kind; AWS K3s preparation only, not deployed)
+- Kubernetes (Kind and an owner-reported single-node AWS K3s evaluation deployment)
 - Helm
 - GitHub Actions
 - GitHub Container Registry
 - Prometheus and Grafana
 - Loki and Grafana Alloy
+
+See the [Phase-2 observability guide](docs/monitoring.md) for the verified private local monitoring profile and [CI/CD guide](docs/ci-cd.md) for workflow and manual OIDC prerequisites. Monitoring runs only in the dedicated local Kind cluster; neither workflow nor monitoring has been deployed to AWS.
 
 ## Source Revisions
 

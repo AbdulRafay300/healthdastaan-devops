@@ -25,19 +25,29 @@
       "Condition": { "StringEquals": { "aws:RequestedRegion": "ap-southeast-1" } }
     },
     {
+      "Sid": "CreateTaggedHdDevOpsVpc",
+      "Effect": "Allow",
+      "Action": "ec2:CreateVpc",
+      "Resource": "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:vpc/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-southeast-1",
+          "aws:RequestTag/Project": "hd-devops"
+        }
+      }
+    },
+    {
       "Sid": "CreateTaggedHdDevOpsNetworkAndNode",
       "Effect": "Allow",
       "Action": [
-        "ec2:CreateVpc",
         "ec2:CreateSubnet",
         "ec2:CreateInternetGateway",
         "ec2:CreateRouteTable",
         "ec2:CreateSecurityGroup",
-        "ec2:CreateKeyPair",
+        "ec2:ImportKeyPair",
         "ec2:CreateLaunchTemplate"
       ],
       "Resource": [
-        "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:vpc/*",
         "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:subnet/*",
         "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:internet-gateway/*",
         "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:route-table/*",
@@ -53,6 +63,18 @@
       }
     },
     {
+      "Sid": "CreateSubnetSecurityGroupAndRouteTableInsideTaggedVpc",
+      "Effect": "Allow",
+      "Action": ["ec2:CreateSubnet", "ec2:CreateSecurityGroup", "ec2:CreateRouteTable"],
+      "Resource": "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:vpc/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-southeast-1",
+          "aws:ResourceTag/Project": "hd-devops"
+        }
+      }
+    },
+    {
       "Sid": "TagResourcesOnlyAtHdDevOpsCreation",
       "Effect": "Allow",
       "Action": "ec2:CreateTags",
@@ -61,7 +83,7 @@
         "StringEquals": {
           "aws:RequestedRegion": "ap-southeast-1",
           "aws:RequestTag/Project": "hd-devops",
-          "ec2:CreateAction": ["CreateVpc", "CreateSubnet", "CreateInternetGateway", "CreateRouteTable", "CreateSecurityGroup", "CreateKeyPair", "CreateLaunchTemplate", "RunInstances"]
+          "ec2:CreateAction": ["CreateVpc", "CreateSubnet", "CreateInternetGateway", "CreateRouteTable", "CreateSecurityGroup", "ImportKeyPair", "CreateLaunchTemplate", "RunInstances"]
         }
       }
     },
@@ -90,12 +112,9 @@
       "Sid": "RunInstancesOnlyFromCanonicalUbuntuImages",
       "Effect": "Allow",
       "Action": "ec2:RunInstances",
-      "Resource": "arn:aws:ec2:ap-southeast-1::image/ami-*",
+      "Resource": "arn:aws:ec2:ap-southeast-1::image/ami-0a62fb279d5f0d05e",
       "Condition": {
-        "StringEquals": {
-          "aws:RequestedRegion": "ap-southeast-1",
-          "ec2:Owner": "099720109477"
-        }
+        "StringEquals": { "aws:RequestedRegion": "ap-southeast-1" }
       }
     },
     {

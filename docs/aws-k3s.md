@@ -1,6 +1,15 @@
 # AWS K3s deployment preparation
 
-This guide prepares one isolated, single-node Ubuntu 24.04 amd64 K3s host in `ap-southeast-1`. It is an optional public evaluation environment, not highly available production infrastructure. **No AWS resources have been provisioned by this change.** The local AWS CLI login previously returned `TokenExpired`; that login must not be retried. Run the documented read-only preflight and, only after explicit owner approval, provisioning from AWS CloudShell.
+This guide documents one isolated, single-node Ubuntu 24.04 amd64 K3s evaluation host in `ap-southeast-1`; it is not highly available production infrastructure. The owner reports the current CloudFormation stack is `UPDATE_COMPLETE`, with a Ready K3s node and healthy system workloads (details below). These live facts are owner-reported; this workstation makes no AWS API calls. The local AWS CLI login previously returned `TokenExpired`; that login must not be retried. Provisioning remains owner-approval gated.
+
+### Current evaluation deployment (owner-reported, 2026-12-18)
+
+- CloudFormation stack `hd-devops-k3s`: `UPDATE_COMPLETE`.
+- Instance OS: Ubuntu 24.04.5 LTS. K3s: `v1.34.11+k3s1`; node is `Ready`, and system workloads are healthy. Helm: `v4.3.3`.
+- SSM port-forward tunnel was verified. SSH recovery was completed; the old public key was retired from the running node. Password authentication and root SSH login are disabled.
+- A historical cloud-init error was investigated. The final SSH configuration was validated and the SSH reload completed successfully. The stack now validates `/usr/sbin/sshd -t` before reloading an active `ssh.service`; with Ubuntu socket activation, an active `ssh.socket` is accepted and starts sshd on demand.
+- Recovery key path in the current evaluation CloudShell home: `$HOME/.ssh/hd-devops-k3s-cloudshell` (private) and `$HOME/.ssh/hd-devops-k3s-cloudshell.pub` (public). Do not copy either key into this repository or evidence. These are owner-reported facts; no AWS API was called from this workstation.
+- The `UPDATE_COMPLETE` status indicates a stack update, not a claim that public application ingress or every application endpoint was verified. Record those checks separately when supplied; do not infer them from node/system readiness.
 
 ## Prerequisites and gates
 
@@ -63,9 +72,23 @@ Resource budget: the K3s profile requests approximately 0.875 vCPU and 2.625 GiB
 
 3. Owner-reported CloudShell preflight result: Singapore, `m7i-flex.large` offered, Ubuntu AMI resolved, 5-vCPU On-Demand quota, zero running/pending instances at check time, $115.02 credits, and the narrow `HDDevOpsAmiReadOnly` permission added. This is recorded as manually supplied evidence, not independently verified here. An AZ offering is not live capacity and the credit balance may change. The script checks identity, specs, AZ offerings, AMI parameter and quota limit; it does not query current account-wide usage. Avoid repeating it unless values have changed before creation. Never include caller identity/account IDs in shared evidence.
 
+## Pinned Canonical AMI and refresh procedure
+
+The current evaluation is pinned to verified Canonical Ubuntu 24.04.5 LTS AMI `ami-0a62fb279d5f0d05e`. The template allows only that ID, the provision script passes it explicitly and stops if the template default/allowlist differs, and the CloudFormation execution policy authorizes only that AMI ARN for `RunInstances`. Do not pass an arbitrary `UbuntuAmiId` or replace this with a latest-AMI lookup during provisioning.
+
+For a future image refresh, do this review before any replacement stack or node is approved. In an administrator-approved CloudShell session, resolve the Canonical public SSM parameter and verify image metadata:
+
+```bash
+export AWS_REGION=ap-southeast-1 AWS_DEFAULT_REGION=ap-southeast-1
+CANDIDATE_AMI_ID="$(aws ssm get-parameter --name /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id --query 'Parameter.Value' --output text)"
+aws ec2 describe-images --region ap-southeast-1 --image-ids "$CANDIDATE_AMI_ID" --query 'Images[].{ImageId:ImageId,OwnerId:OwnerId,Name:Name,Architecture:Architecture,State:State}' --output table
+```
+
+Require owner ID `099720109477`, x86_64 architecture, available state and the intended Ubuntu 24.04 release. After owner approval, update the same literal AMI ID in the template `Default` and `AllowedValues`, `UBUNTU_AMI_ID` in `scripts/aws/provision-k3s.sh`, and the exact image ARN in `RunInstancesOnlyFromCanonicalUbuntuImages`. Update the AMI simulator input and this evidence, then run full `cfn-lint`, Access Analyzer validation and positive exact-ID/negative different-ID simulations. An administrator must approve and apply the new operator/execution policy versions before any newly authorized deployment. Keep the current evaluation node unchanged unless a separate replacement/update approval is granted.
+
 ## Administrator IAM validation, simulation and attachment
 
-The account administrator should run this section in CloudShell from the reviewed `feature/aws-deployment` checkout. Verify the intended DevOps account, retain MFA, and keep the account ID private. The operator `ResourceTypes` allowlist and execution-role IAM permissions were revised after earlier simulations, so re-run the affected checks below against the current package. Reuse completed `RunInstances` simulations because those statements are unchanged. No provisioning is part of this validation section. Do not overwrite or remove the existing `HDDevOpsAmiReadOnly` permission. Review all Access Analyzer findings; simulation is not proof that CloudFormation will succeed ([AWS validation guidance](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-validation.html), [simulator limitations](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html)).
+The account administrator should run this section in CloudShell from the reviewed `feature/aws-deployment` checkout. Verify the intended DevOps account, retain MFA, and keep the account ID private. The operator `ResourceTypes` allowlist and execution-role IAM permissions were revised after earlier simulations, so re-run the affected checks below against the current package. Reuse completed `RunInstances` simulations for unchanged resource types/conditions, but rerun the exact pinned AMI positive/negative cases because AMI authorization changed. Also run the added VPC-scoped network-create and ImportKeyPair simulations below. No provisioning is part of this validation section. Do not overwrite or remove the existing `HDDevOpsAmiReadOnly` permission. Review all Access Analyzer findings; simulation is not proof that CloudFormation will succeed ([AWS validation guidance](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-validation.html), [simulator limitations](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html)).
 
 ### Package and upload the deployment review files
 
@@ -154,6 +177,8 @@ jq -n --arg policy "$(cat /tmp/hd-devops-operator-policy.json)" --arg instance "
 aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-ssm-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Resource:EvalResourceName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
 jq '(.ContextEntries[] | select(.ContextKeyName == "ssm:SessionDocumentAccessCheck").ContextKeyValues) = ["false"]' /tmp/hd-devops-ssm-sim.json > /tmp/hd-devops-ssm-document-check-false-sim.json
 aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-ssm-document-check-false-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Resource:EvalResourceName,Decision:EvalDecision}' --output table
+jq '.ContextEntries |= map(select(.ContextKeyName != "ssm:SessionDocumentAccessCheck"))' /tmp/hd-devops-ssm-sim.json > /tmp/hd-devops-ssm-document-check-absent-sim.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-ssm-document-check-absent-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Resource:EvalResourceName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
 
 for f in operator passrole ssm; do
   jq '(.ContextEntries[] | select(.ContextKeyName == "aws:MultiFactorAuthPresent").ContextKeyValues) = ["false"]' "/tmp/hd-devops-${f}-sim.json" > "/tmp/hd-devops-${f}-mfa-false-sim.json"
@@ -163,17 +188,17 @@ for f in operator passrole ssm; do
 done
 ```
 
-Expected: only `CreateStack` is allowed among the four stack operations; missing or extra resource types (including `AWS::IAM::Role`) deny it. Operator PassRole is allowed only to the CloudFormation role, and execution-role PassRole is allowed only to the node role for EC2; the wrong-service simulation must not allow. The tagged instance plus exact port-forward document session is allowed with MFA. The session-document check set false must not allow. Every MFA-false/missing case must be explicitly denied. Stop if results differ or required context is missing.
+Expected: only `CreateStack` is allowed among the four stack operations; missing or extra resource types (including `AWS::IAM::Role`) deny it. Operator PassRole is allowed only to the CloudFormation role, and execution-role PassRole is allowed only to the node role for EC2; the wrong-service simulation must not allow. The tagged instance plus exact port-forward document session is allowed with MFA. `BoolIfExists` means the SSM document access check is accepted when true or absent; explicitly false must not allow. Every MFA-false/missing case must be explicitly denied. Stop if results differ or required context is missing.
 
 ### Existing EC2 launch authorization (unchanged)
 
-The EC2 `RunInstances` statements are unchanged by the role/profile separation. Reuse their completed simulation evidence; do not repeat these checks for this update. The commands below remain as reference if the `RunInstances` policy or template launch requirements change later. They cover the Canonical Ubuntu AMI/snapshots, `m7i-flex.large`, IMDSv2, tagged launch resources, and encrypted 40-GiB gp3 root volume. Their synthetic ARNs never create resources.
+The EC2 `RunInstances` statements are unchanged by the role/profile separation. Reuse their completed simulation evidence; do not repeat these checks for this update. The commands below remain as reference if the `RunInstances` policy or template launch requirements change later. They cover the pinned Canonical Ubuntu 24.04.5 AMI `ami-0a62fb279d5f0d05e` and Canonical-owned snapshots, `m7i-flex.large`, IMDSv2, tagged launch resources, and encrypted 40-GiB gp3 root volume. Image authorization is pinned by exact ARN; the `ec2:Owner` context applies to snapshots only. Their synthetic ARNs never create resources.
 
 ```bash
 EXEC_POLICY="$(cat /tmp/hd-devops-cfn-execution-policy.json)"
 SIM_CONTEXT='[{"ContextKeyName":"aws:RequestedRegion","ContextKeyValues":["ap-southeast-1"],"ContextKeyType":"string"},{"ContextKeyName":"aws:RequestTag/Project","ContextKeyValues":["hd-devops"],"ContextKeyType":"string"},{"ContextKeyName":"aws:ResourceTag/Project","ContextKeyValues":["hd-devops"],"ContextKeyType":"string"},{"ContextKeyName":"ec2:Owner","ContextKeyValues":["099720109477"],"ContextKeyType":"string"},{"ContextKeyName":"ec2:InstanceType","ContextKeyValues":["m7i-flex.large"],"ContextKeyType":"string"},{"ContextKeyName":"ec2:MetadataHttpTokens","ContextKeyValues":["required"],"ContextKeyType":"string"},{"ContextKeyName":"ec2:MetadataHttpEndpoint","ContextKeyValues":["enabled"],"ContextKeyType":"string"},{"ContextKeyName":"ec2:MetadataHttpPutResponseHopLimit","ContextKeyValues":["1"],"ContextKeyType":"numeric"},{"ContextKeyName":"ec2:VolumeType","ContextKeyValues":["gp3"],"ContextKeyType":"string"},{"ContextKeyName":"ec2:Encrypted","ContextKeyValues":["true"],"ContextKeyType":"boolean"},{"ContextKeyName":"ec2:VolumeSize","ContextKeyValues":["40"],"ContextKeyType":"numeric"},{"ContextKeyName":"ec2:VolumeIops","ContextKeyValues":["3000"],"ContextKeyType":"numeric"},{"ContextKeyName":"ec2:VolumeThroughput","ContextKeyValues":["125"],"ContextKeyType":"numeric"}]'
 for arn in \
-  "arn:aws:ec2:ap-southeast-1::image/ami-0123456789abcdef0" \
+  "arn:aws:ec2:ap-southeast-1::image/ami-0a62fb279d5f0d05e" \
   "arn:aws:ec2:ap-southeast-1:099720109477:snapshot/snap-0123456789abcdef0" \
   "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:instance/i-0123456789abcdef0" \
   "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:launch-template/lt-0123456789abcdef0" \
@@ -188,7 +213,7 @@ for arn in \
 done
 ```
 
-Each of those nine synthetic-resource simulations must return `allowed` with no missing context. Additionally change the instance type to `m7i-flex.xlarge`, the volume size to `41`, the Project tag to another value, and AMI/snapshot owner to another value one at a time; the corresponding resource simulation must not allow `RunInstances`. IAM simulation has limits and does not establish real placement capacity or guarantee CloudFormation rollback.
+Each of those nine synthetic-resource simulations must return `allowed` with no missing context. Additionally change the instance type to `m7i-flex.xlarge`, the volume size to `41`, the Project tag to another value and snapshot owner to another value one at a time; the corresponding resource simulation must not allow `RunInstances`. The exact pinned AMI and a different AMI are checked in the dedicated image simulations below. IAM simulation has limits and does not establish real placement capacity or guarantee CloudFormation rollback.
 
 The following copy-paste checks cover the instance and volume negative cases. They use the exact synthetic ARNs and context from the matching positive checks above:
 
@@ -201,14 +226,37 @@ jq -n --arg policy "$EXEC_POLICY" --arg arn "$VOLUME_ARN" --argjson context "$SI
 aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-runinstances-wrong-volume.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
 ```
 
-Both negative simulations must be non-allow decisions. Also run the image-owner and Project-tag negative cases by changing the corresponding one context value in the matching image/instance simulation; they must not allow. Keep simulation output sanitized.
-
-For copy-paste image-owner and Project-tag negatives, run:
+Both negative simulations must be non-allow decisions. Also run the unauthorized AMI-ID and Project-tag negative cases below; neither may allow. Keep simulation output sanitized.
+The exact image ARN changed with the AMI pin, and the execution policy now grants network-create actions against a project-tagged VPC plus `ImportKeyPair`. Re-run these affected checks against the updated execution policy. These synthetic ARNs are for IAM simulation only and do not create resources:
 
 ```bash
-IMAGE_ARN='arn:aws:ec2:ap-southeast-1::image/ami-0123456789abcdef0'
-jq -n --arg policy "$EXEC_POLICY" --arg arn "$IMAGE_ARN" --argjson context "$SIM_CONTEXT" '{PolicyInputList:[$policy],ActionNames:["ec2:RunInstances"],ResourceArns:[$arn],ContextEntries:[$context[] | select(.ContextKeyName == "aws:RequestedRegion" or .ContextKeyName == "ec2:Owner") | if .ContextKeyName == "ec2:Owner" then .ContextKeyValues=["123456789012"] else . end]}' > /tmp/hd-devops-runinstances-wrong-owner.json
-aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-runinstances-wrong-owner.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+for image in ami-0a62fb279d5f0d05e ami-0123456789abcdef0; do
+  IMAGE_ARN="arn:aws:ec2:ap-southeast-1::image/${image}"
+  jq -n --arg policy "$EXEC_POLICY" --arg arn "$IMAGE_ARN" '{PolicyInputList:[$policy],ActionNames:["ec2:RunInstances"],ResourceArns:[$arn],ContextEntries:[{ContextKeyName:"aws:RequestedRegion",ContextKeyValues:["ap-southeast-1"],ContextKeyType:"string"}]}' > /tmp/hd-devops-image-sim.json
+  printf 'Image %s\n' "$image"
+  aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-image-sim.json --query 'EvaluationResults[].{Decision:EvalDecision,Missing:MissingContextValues}' --output table
+done
+VPC_ARN="arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:vpc/vpc-0123456789abcdef0"
+for action in ec2:CreateSubnet ec2:CreateSecurityGroup ec2:CreateRouteTable; do
+  for project in hd-devops unrelated; do
+    jq -n --arg policy "$EXEC_POLICY" --arg action "$action" --arg arn "$VPC_ARN" --arg project "$project" '{PolicyInputList:[$policy],ActionNames:[$action],ResourceArns:[$arn],ContextEntries:[{ContextKeyName:"aws:RequestedRegion",ContextKeyValues:["ap-southeast-1"],ContextKeyType:"string"},{ContextKeyName:"aws:ResourceTag/Project",ContextKeyValues:[$project],ContextKeyType:"string"}]}' > /tmp/hd-devops-network-create-sim.json
+    printf '%s Project=%s\n' "$action" "$project"
+    aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-network-create-sim.json --query 'EvaluationResults[].{Decision:EvalDecision,Missing:MissingContextValues}' --output table
+  done
+done
+KEY_ARN="arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:key-pair/hd-devops-k3s-cloudshell"
+jq -n --arg policy "$EXEC_POLICY" --arg arn "$KEY_ARN" '{PolicyInputList:[$policy],ActionNames:["ec2:ImportKeyPair"],ResourceArns:[$arn],ContextEntries:[{ContextKeyName:"aws:RequestedRegion",ContextKeyValues:["ap-southeast-1"],ContextKeyType:"string"},{ContextKeyName:"aws:RequestTag/Project",ContextKeyValues:["hd-devops"],ContextKeyType:"string"}]}' > /tmp/hd-devops-import-key-sim.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-import-key-sim.json --query 'EvaluationResults[].{Decision:EvalDecision,Missing:MissingContextValues}' --output table
+```
+
+Expect the exact AMI and all three network operations for `Project=hd-devops` to be allowed, while the different AMI and unrelated project tag are denied; ImportKeyPair is scoped to the exact key-pair name and the project-tagged request. Missing simulation context is inconclusive and must be resolved before attachment.
+
+For copy-paste unauthorized AMI-ID and Project-tag negatives, run:
+
+```bash
+WRONG_IMAGE_ARN='arn:aws:ec2:ap-southeast-1::image/ami-0123456789abcdef0'
+jq -n --arg policy "$EXEC_POLICY" --arg arn "$WRONG_IMAGE_ARN" --arg region ap-southeast-1 '{PolicyInputList:[$policy],ActionNames:["ec2:RunInstances"],ResourceArns:[$arn],ContextEntries:[{ContextKeyName:"aws:RequestedRegion",ContextKeyValues:[$region],ContextKeyType:"string"}]}' > /tmp/hd-devops-runinstances-wrong-ami.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-runinstances-wrong-ami.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
 jq -n --arg policy "$EXEC_POLICY" --arg arn "$INSTANCE_ARN" --argjson context "$SIM_CONTEXT" '{PolicyInputList:[$policy],ActionNames:["ec2:RunInstances"],ResourceArns:[$arn],ContextEntries:[$context[] | select(.ContextKeyName == "aws:RequestedRegion" or .ContextKeyName == "aws:RequestTag/Project" or .ContextKeyName == "ec2:InstanceType" or .ContextKeyName == "ec2:MetadataHttpTokens" or .ContextKeyName == "ec2:MetadataHttpEndpoint" or .ContextKeyName == "ec2:MetadataHttpPutResponseHopLimit") | if .ContextKeyName == "aws:RequestTag/Project" then .ContextKeyValues=["unrelated"] else . end]}' > /tmp/hd-devops-runinstances-wrong-tag.json
 aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-runinstances-wrong-tag.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
 ```
@@ -309,7 +357,7 @@ aws iam get-user --user-name hd-devops --query 'User.UserName' --output text
 Require CreateStack allowed only for the full approved EC2 resource type set; disallowed stack operations denied; operator PassRole limited to the named CloudFormation role; execution PassRole limited to the node role for EC2; and `HDDevOpsAmiReadOnly` still present. Summarize decisions only; never share raw ARNs or account IDs. Remove temporary policy and simulation files only after recording sanitized decisions:
 
 ```bash
-rm -f /tmp/hd-devops-{operator-policy,cfn-execution-policy,cfn-exec-trust-policy,operator-findings,execution-findings,trust-findings,node-trust-findings,template-validation,operator-sim,resource-types-missing-sim,resource-types-extra-sim,passrole-sim,node-passrole-sim,node-passrole-wrong-service-sim,ssm-sim,ssm-document-check-false-sim,operator-mfa-false-sim,operator-mfa-missing-sim,passrole-mfa-false-sim,passrole-mfa-missing-sim,ssm-mfa-false-sim,ssm-mfa-missing-sim,runinstances-sim,runinstances-wrong-type,runinstances-wrong-volume,runinstances-wrong-owner,runinstances-wrong-tag,principal-operator-sim,principal-passrole-sim,principal-ssm-sim,principal-runinstances-sim}.json
+rm -f /tmp/hd-devops-{operator-policy,cfn-execution-policy,cfn-exec-trust-policy,operator-findings,execution-findings,trust-findings,node-trust-findings,template-validation,operator-sim,resource-types-missing-sim,resource-types-extra-sim,passrole-sim,node-passrole-sim,node-passrole-wrong-service-sim,ssm-sim,ssm-document-check-false-sim,ssm-document-check-absent-sim,operator-mfa-false-sim,operator-mfa-missing-sim,passrole-mfa-false-sim,passrole-mfa-missing-sim,ssm-mfa-false-sim,ssm-mfa-missing-sim,runinstances-sim,runinstances-wrong-type,runinstances-wrong-volume,runinstances-wrong-ami,runinstances-wrong-tag,principal-operator-sim,principal-passrole-sim,principal-ssm-sim,principal-runinstances-sim}.json
 ```
 ## Provisioning (approval required)
 
@@ -324,7 +372,7 @@ export HD_DEVOPS_AWS_APPROVED=CREATE
 bash scripts/aws/provision-k3s.sh
 ```
 
-Set `HD_DEVOPS_PREFLIGHT_CONFIRMED=PASS` only because the reported preflight already succeeded; the provision script will not repeat it. It validates the CloudFormation template, requires a second exact `CREATE hd-devops-k3s` confirmation, and refuses to update/adopt an existing stack. It creates a tagged dedicated VPC/subnet/route, SG with only public TCP 80/443, a launch template, one EC2 instance, and an encrypted gp3 disk using the already administrator-created SSM node role/profile. SSH port 22 remains closed to the network. An ephemeral Ed25519 keypair is generated inside CloudShell; CloudFormation receives only its public half. The private key stays mode 0600 in CloudShell and supports package transfer over an SSM port-forwarded SSH connection as Ubuntu (root login and password authentication are disabled). IMDSv2 is required, K3s secrets encryption is enabled, and CloudFormation/instance termination protection are set in the initial stack create request. A failed creation is left for explicit inspection (`DO_NOTHING`); do not run a broad cleanup. The host installs checksum-pinned K3s and Helm v4.3.3, verifying both SHA-256 values before use. Do not run the script with a production FYP identity or data. The account administrator should review the template and resource-type allowlist before owner approval.
+Set `HD_DEVOPS_PREFLIGHT_CONFIRMED=PASS` only because the reported preflight already succeeded; the provision script will not repeat it. It validates the CloudFormation template, requires a second exact `CREATE hd-devops-k3s` confirmation, and refuses to update/adopt an existing stack. It creates a tagged dedicated VPC/subnet/route, SG with only public TCP 80/443, a launch template, one EC2 instance, and an encrypted gp3 disk using the already administrator-created SSM node role/profile. SSH port 22 remains closed to the network. An ephemeral Ed25519 keypair is generated inside CloudShell; CloudFormation receives only its public half. The private key stays mode 0600 in CloudShell and supports package transfer over an SSM port-forwarded SSH connection as Ubuntu (root login and password authentication are disabled). IMDSv2 is required, K3s secrets encryption is enabled, and CloudFormation/instance termination protection are set in the initial stack create request. A failed creation is left in place for explicit inspection (`--disable-rollback`); do not run a broad cleanup. The script supplies the three approved resource tags using AWS CLI `Key=...,Value=...` syntax. The host installs checksum-pinned K3s and Helm v4.3.3, verifying both SHA-256 values before use. Do not run the script with a production FYP identity or data. The account administrator should review the template and resource-type allowlist before owner approval.
 
 Run deployment only after provisioning approval and successful SSM/K3s readiness:
 
@@ -416,6 +464,6 @@ Termination protection must be deliberately disabled before deleting the CloudFo
 
 ## Evidence status and limits
 
-`evidence/task-2.3/aws/README.md` tracks this preparation. This branch contains no AWS deployment screenshots or live verification logs because AWS authentication is unavailable locally and CloudShell has not been used here. After an approved deployment, capture only the node, ready workloads, services, ingress, bound PVCs, and browser application screens; redact account IDs, domains if private, tokens, session identifiers and any secret values. Do not claim public URL, auth, data persistence, pod recovery or rollback success until the corresponding live checks have run.
+`evidence/task-2.3/aws/README.md` records preparation and the owner-reported current node recovery/deployment facts. The existing untracked screenshot directory is preserved; no new screenshot was required for this documentation/policy synchronization. When capturing future evidence, include only necessary node, ready workload, services, ingress, bound PVCs and application screens; redact account IDs, private domains, tokens, session identifiers and secrets. Do not infer public URL, auth, persistence, pod recovery or rollback success from node/system readiness.
 
 Known application limits from Task 2.3 remain: AI inference endpoint returns HTTP 501, admin MFA is not fully verified, and seven moderate dependency advisories were recorded. Automated GHCR publishing is pending Task 2.4. No CI/CD, monitoring or AWS provisioning is included in this preparation.

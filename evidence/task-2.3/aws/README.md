@@ -1,6 +1,6 @@
 # Task 2.3 AWS K3s evidence register
 
-Status: **pre-deployment preparation only**. No AWS credentials or API calls were used from this workstation and no resources were changed here. The owner supplied separate read-only CloudShell preflight results, recorded below; no screenshots or workload verification logs exist yet. Do not represent this folder as deployment evidence.
+Status: **deployment and recovery facts below are owner-reported**; workstation did not use AWS credentials or APIs, and changed no AWS resources. This folder retains preparation evidence plus sanitized status supplied by the owner. The existing screenshot directory and review ZIP were not modified. Do not treat owner-reported facts as independently verified workstation checks.
 
 ## Prepared artifacts
 
@@ -66,3 +66,20 @@ Known limits retained: AI inference HTTP 501, incomplete admin MFA verification,
 - Local checks passed: `cfn-lint` 1.64.0 on the full template (zero findings), Bash syntax for the provisioning script, IAM JSON parsing, exact equality of template/operator/script resource-type allowlists, and targeted MFA/PassRole assertions.
 - No IAM or CloudFormation API actions, simulations, role/profile creation, deployment, image builds or screenshots were performed.
 - Review package: `hd-devops-cfn-profile-separation.zip` (23,379 bytes) contains the updated CloudFormation template, provisioning script, four IAM JSON documents and `docs/aws-k3s.md`. SHA-256: `2AD4B4C03F672FF80F4E3A3B60D2EA1E979C9ACF077078538F56DB0200C43968`. Entries were inspected; this archive contains no generated credentials or environment files.
+
+## 2026-12-18 live AWS deployment update (owner-reported)
+
+- CloudFormation stack `hd-devops-k3s`: `UPDATE_COMPLETE`.
+- Ubuntu 24.04.5 LTS; K3s `v1.34.11+k3s1`; node `Ready`; system workloads healthy; Helm `v4.3.3`.
+- SSM port-forward tunnel verified. SSH recovery completed, and the old public key was retired from the running node. Password authentication and root SSH login are disabled.
+- The historical cloud-init error was investigated. The final SSH configuration passed validation and its reload completed successfully. Template logic now tests `sshd -t` before active SSH service reload and tolerates Ubuntu's active socket-activation path.
+- Current evaluation recovery key paths are `$HOME/.ssh/hd-devops-k3s-cloudshell` and `.pub` in CloudShell. Key material was not copied into this repository or evidence.
+- These are supplied live results, not independently queried from this workstation. No AWS API call or resource change was made here. No public app endpoints, authentication, app-data persistence, or rollback result is asserted by this evidence entry.
+- Existing untracked review ZIP and screenshots directory were preserved; no screenshot was added or altered for this source/documentation update.
+
+## 2026-12-18 deployment-fix synchronization: local evidence
+
+- Provision script uses approved AWS CLI tag syntax, `--disable-rollback`, exact pinned Ubuntu AMI parameter, and retains approval/termination-protection gates.
+- IAM drafts replace key pair creation with import, allow tagged subnet/security-group/route-table operations within the tagged VPC, pin the verified AMI ARN, and use `BoolIfExists` for the two SSM document-access checks. MFA, resource scoping and existing rollback restrictions are retained.
+- CloudFormation SSH bootstrap validates `sshd` configuration before service reload and safely handles active socket activation.
+- Validation executed locally: Bash syntax for provisioning and extracted UserData shell, JSON parsing, targeted policy/template assertions, and `git diff --check`. cfn-lint 1.64.0 was installed into an isolated temporary virtual environment and passed against the full current template (zero findings). No AWS IAM simulation/API call was run from this workstation.

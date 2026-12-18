@@ -125,3 +125,22 @@ PASS  Archive contains only stack.yaml, provision-k3s.sh, the four IAM policy/
 SHA256  2AD4B4C03F672FF80F4E3A3B60D2EA1E979C9ACF077078538F56DB0200C43968
 PASS  Reused cfn-lint and targeted policy-check results recorded above; no AWS,
       IAM simulation, policy update, role/profile creation, or EC2 action run.
+
+Owner-reported live AWS deployment and SSH recovery update (2026-12-18; supplied, not independently queried here):
+PASS (reported) CloudFormation hd-devops-k3s UPDATE_COMPLETE; Ubuntu 24.04.5 LTS;
+     K3s v1.34.11+k3s1 node Ready; system workloads healthy; Helm v4.3.3.
+PASS (reported) SSM port-forward tunnel verified; SSH recovery completed;
+     old public key retired; password authentication and root SSH login disabled.
+PASS (reported) Historical cloud-init error investigated; final SSH config
+     validation and reload succeeded. Recovery key location is CloudShell
+     $HOME/.ssh/hd-devops-k3s-cloudshell (private) and .pub (public); no key
+     contents recorded or copied here.
+NOT ASSERTED  Public app endpoint, application auth/data persistence, rollback,
+              or screenshots; system readiness does not establish these checks.
+NOT RUN here  AWS API, IAM simulations, provisioning, image build or deployment.
+
+Local synchronization validation (2026-12-18):
+PASS  cfn-lint 1.64.0 full current aws/k3s/stack.yaml: zero findings; ran from isolated temporary virtual environment.
+PASS  Bash syntax: scripts/aws/provision-k3s.sh and extracted CloudFormation UserData.
+PASS  IAM policy JSON parse and targeted AMI/tag/rollback/MFA/SSM/template checks.
+PASS  git diff --check.

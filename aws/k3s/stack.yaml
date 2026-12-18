@@ -2,8 +2,10 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: Isolated single-node hd-devops K3s evaluation host in ap-southeast-1. No application data is preloaded.
 Parameters:
   UbuntuAmiId:
-    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
-    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+    Type: AWS::EC2::Image::Id
+    Description: Verified Canonical Ubuntu 24.04.5 LTS image; refresh only with a reviewed template and IAM policy update.
+    Default: ami-0a62fb279d5f0d05e
+    AllowedValues: [ami-0a62fb279d5f0d05e]
   CloudShellPublicKey:
     Type: String
     Description: Public half of a CloudShell-generated Ed25519 key; do not provide the private key.
@@ -156,7 +158,15 @@ Resources:
             snap start amazon-ssm-agent
             install -d -m 0700 /root/.ssh
             printf '%s\n' 'PasswordAuthentication no' 'PermitRootLogin no' 'MaxAuthTries 3' >/etc/ssh/sshd_config.d/90-hd-devops.conf
-            systemctl reload ssh
+            /usr/sbin/sshd -t
+            if systemctl is-active --quiet ssh.service; then
+              systemctl reload ssh.service
+            elif systemctl is-active --quiet ssh.socket; then
+              # Socket activation will launch sshd with the validated configuration on demand.
+              true
+            else
+              systemctl start ssh.service
+            fi
       TagSpecifications:
         - ResourceType: launch-template
           Tags: [{Key: Name, Value: hd-devops-k3s-launch-template}, {Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}]

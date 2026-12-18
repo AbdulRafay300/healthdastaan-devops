@@ -97,7 +97,7 @@
           "aws:RequestedRegion": "ap-southeast-1",
           "ssm:resourceTag/Project": "hd-devops"
         },
-        "Bool": { "ssm:SessionDocumentAccessCheck": "true" }
+        "BoolIfExists": { "ssm:SessionDocumentAccessCheck": "true" }
       }
     },
     {
@@ -107,7 +107,7 @@
       "Resource": "arn:aws:ssm:ap-southeast-1::document/AWS-StartPortForwardingSession",
       "Condition": {
         "StringEquals": { "aws:RequestedRegion": "ap-southeast-1" },
-        "Bool": { "ssm:SessionDocumentAccessCheck": "true" }
+        "BoolIfExists": { "ssm:SessionDocumentAccessCheck": "true" }
       }
     },
     {

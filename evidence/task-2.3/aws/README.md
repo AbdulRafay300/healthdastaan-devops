@@ -1,6 +1,6 @@
 # Task 2.3 AWS K3s evidence register
 
-Status: **pre-deployment preparation only**. No AWS credentials were attempted, no AWS API calls or resource changes were made, and no screenshots or live verification logs exist yet. Do not represent this folder as deployment evidence.
+Status: **pre-deployment preparation only**. No AWS credentials or API calls were used from this workstation and no resources were changed here. The owner supplied separate read-only CloudShell preflight results, recorded below; no screenshots or workload verification logs exist yet. Do not represent this folder as deployment evidence.
 
 ## Prepared artifacts
 
@@ -20,11 +20,13 @@ After owner approval and actual deployment, place only necessary sanitized scree
 ## Current assessment
 
 - PR #2: merged to development; AWS branch starts at `33dd913`.
-- AWS readiness and capacity: **BLOCKED/unverified** until CloudShell preflight; local expired AWS token must not be retried. AZ offering is not a capacity reservation.
+- AWS read-only preflight: **PASS (owner-reported CloudShell results)** — Singapore, `m7i-flex.large` offered, Ubuntu AMI resolved, 5-vCPU quota, zero running/pending instances at check time, and $115.02 credits reported. This does not guarantee placement capacity or freeze the credit balance. No local AWS authentication was attempted.
 - Free DNS hostname: **PREPARED** using sslip.io derived from the assigned node IPv4; no manual DNS record or certificate upload is needed. A custom controlled domain remains optional. Certificate contact email is still required before deployment.
-- IAM: **BLOCKED** pending account administrator review/simulation and restricted role creation.
+- IAM: **BLOCKED** pending Access Analyzer validation, custom/principal policy simulation, and administrator attachment of the scoped operator policy and CloudFormation execution role.
 - GHCR: **BLOCKED** pending approved image publication and private packages.
 - Deployment, URLs, workload health, authentication, persistence and recovery: **NOT RUN**.
-- Cost: estimated seven-day base is USD $22.72 (EC2 $20.11 + gp3 $1.77 + IPv4 $0.84); with a prorated $10/month monitoring planning allowance it is $25.02 (monitoring is deferred). The 730-hour monthly base is $98.71. Owner-reported credits are $115.02. Excludes egress, tax, snapshots, domains and unrelated account usage; CloudShell/account billing confirmation is still required.
+- Cost: estimated seven-day base is USD $22.72 (EC2 $20.11 + gp3 $1.77 + IPv4 $0.84); with a prorated $10/month monitoring planning allowance plus a two-hour rolling-update overlap it is about $25.29 (monitoring is deferred). The 730-hour monthly base is $98.71. Owner-reported credits are $115.02. Excludes egress, tax, snapshots, domains and unrelated account usage.
+
+CloudShell reported that the scripts needed CRLF-to-LF conversion. `.gitattributes` now enforces LF for Bash script extensions. The reported preflight is recorded in `preparation-validation.txt`; it is not independently verified from this workstation.
 
 Known limits retained: AI inference HTTP 501, incomplete admin MFA verification, seven moderate dependency advisories. Automated GHCR publishing is pending Task 2.4.

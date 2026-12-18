@@ -2,6 +2,19 @@
   "Version": "2012-10-17",
   "Statement": [
     {
+      "Sid": "RequireMfaForProvisioningAndSsmAdministration",
+      "Effect": "Deny",
+      "Action": [
+        "cloudformation:CreateStack",
+        "iam:PassRole",
+        "ssm:StartSession"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "BoolIfExists": { "aws:MultiFactorAuthPresent": "false" }
+      }
+    },
+    {
       "Sid": "ScopedCloudFormationStackOperations",
       "Effect": "Allow",
       "Action": [

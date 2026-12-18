@@ -61,7 +61,85 @@ Resource budget: the K3s profile requests approximately 0.875 vCPU and 2.625 GiB
    bash scripts/aws/preflight-k3s.sh
    ```
 
-3. The script only checks identity, type specs, AZ offerings, canonical Ubuntu AMI parameter and (when permitted) the regional vCPU quota limit. It does not inspect current account-wide vCPU usage, because that would require broader EC2 inventory access; have the account administrator confirm at least 2 available vCPU before approval. It never starts an instance, reserves capacity, or changes configuration. An AZ offering is not live capacity. Save only sanitized output. Do not include caller identity/account IDs in public screenshots.
+3. Owner-reported CloudShell preflight result: Singapore, `m7i-flex.large` offered, Ubuntu AMI resolved, 5-vCPU On-Demand quota, zero running/pending instances at check time, $115.02 credits, and the narrow `HDDevOpsAmiReadOnly` permission added. This is recorded as manually supplied evidence, not independently verified here. An AZ offering is not live capacity and the credit balance may change. The script checks identity, specs, AZ offerings, AMI parameter and quota limit; it does not query current account-wide usage. Avoid repeating it unless values have changed before creation. Never include caller identity/account IDs in shared evidence.
+
+## Administrator IAM validation, simulation and attachment
+
+The account administrator should run this section in CloudShell from the reviewed `feature/aws-deployment` checkout. Before continuing, verify the CloudShell identity is the intended DevOps AWS account and not an FYP account; keep its account ID private. It validates drafts first, simulates positive and negative authorization cases, then creates only the named CloudFormation role and adds one new managed policy to the existing `hd-devops` user. Do not overwrite or remove `HDDevOpsAmiReadOnly`. The operator policy explicitly denies stack creation, role passing and SSM sessions when the MFA context is absent/false. Review all Access Analyzer findings; policy simulation is not proof that CloudFormation will succeed ([AWS validation guidance](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-validation.html), [simulator limitations](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html)).
+
+```bash
+set -euo pipefail
+cd ~/environment/healthdastaan-devops
+export AWS_REGION=ap-southeast-1 AWS_DEFAULT_REGION=ap-southeast-1
+ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+ROLE_ARN="arn:aws:iam::${ACCOUNT_ID}:role/hd-devops-k3s-cfn-exec"
+STACK_ARN="arn:aws:cloudformation:ap-southeast-1:${ACCOUNT_ID}:stack/hd-devops-k3s/simulation"
+
+sed "s/<ACCOUNT_ID>/${ACCOUNT_ID}/g" aws/iam/hd-devops-operator-policy.json > /tmp/hd-devops-operator-policy.json
+sed "s/<ACCOUNT_ID>/${ACCOUNT_ID}/g" aws/iam/hd-devops-cfn-execution-policy.json > /tmp/hd-devops-cfn-execution-policy.json
+sed "s/<ACCOUNT_ID>/${ACCOUNT_ID}/g" aws/iam/hd-devops-cfn-exec-trust-policy.json > /tmp/hd-devops-cfn-exec-trust-policy.json
+
+aws accessanalyzer validate-policy --policy-type IDENTITY_POLICY --policy-document file:///tmp/hd-devops-operator-policy.json --region ap-southeast-1 > /tmp/hd-devops-operator-findings.json
+aws accessanalyzer validate-policy --policy-type IDENTITY_POLICY --policy-document file:///tmp/hd-devops-cfn-execution-policy.json --region ap-southeast-1 > /tmp/hd-devops-execution-findings.json
+aws accessanalyzer validate-policy --policy-type RESOURCE_POLICY --validate-policy-resource-type AWS::IAM::AssumeRolePolicyDocument --policy-document file:///tmp/hd-devops-cfn-exec-trust-policy.json --region ap-southeast-1 > /tmp/hd-devops-trust-findings.json
+for f in /tmp/hd-devops-operator-findings.json /tmp/hd-devops-execution-findings.json /tmp/hd-devops-trust-findings.json; do jq -r '.findings[]? | [.findingType,.issueCode,.findingDetails] | @tsv' "$f"; done
+```
+
+Stop if any `ERROR`/`SECURITY_WARNING` is unresolved. The administrator must also review `WARNING`/`SUGGESTION` findings and the template’s resource-type allowlist. Then build CloudFormation-create and PassRole simulations. The `ResourceTypes` list matches the types passed by `provision-k3s.sh`:
+
+```bash
+jq -n --arg policy "$(cat /tmp/hd-devops-operator-policy.json)" --arg stack "$STACK_ARN" --arg role "$ROLE_ARN" '{PolicyInputList:[$policy],ActionNames:["cloudformation:CreateStack","cloudformation:UpdateStack","cloudformation:DeleteStack","cloudformation:UpdateTerminationProtection"],ResourceArns:[$stack],ContextEntries:[{ContextKeyName:"aws:RequestedRegion",ContextKeyValues:["ap-southeast-1"],ContextKeyType:"string"},{ContextKeyName:"aws:MultiFactorAuthPresent",ContextKeyValues:["true"],ContextKeyType:"boolean"},{ContextKeyName:"aws:RequestTag/Project",ContextKeyValues:["hd-devops"],ContextKeyType:"string"},{ContextKeyName:"cloudformation:RoleArn",ContextKeyValues:[$role],ContextKeyType:"string"},{ContextKeyName:"cloudformation:ResourceTypes",ContextKeyValues:["AWS::EC2::VPC","AWS::EC2::Subnet","AWS::EC2::InternetGateway","AWS::EC2::VPCGatewayAttachment","AWS::EC2::RouteTable","AWS::EC2::Route","AWS::EC2::SubnetRouteTableAssociation","AWS::EC2::SecurityGroup","AWS::EC2::KeyPair","AWS::IAM::Role","AWS::IAM::InstanceProfile","AWS::EC2::LaunchTemplate","AWS::EC2::Instance"],ContextKeyType:"stringList"}]}' > /tmp/hd-devops-operator-sim.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-operator-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+
+jq -n --arg policy "$(cat /tmp/hd-devops-operator-policy.json)" --arg role "$ROLE_ARN" '{PolicyInputList:[$policy],ActionNames:["iam:PassRole"],ResourceArns:[$role],ContextEntries:[{ContextKeyName:"iam:PassedToService",ContextKeyValues:["cloudformation.amazonaws.com"],ContextKeyType:"string"},{ContextKeyName:"aws:MultiFactorAuthPresent",ContextKeyValues:["true"],ContextKeyType:"boolean"}]}' > /tmp/hd-devops-passrole-sim.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-passrole-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+jq -n --arg policy "$(cat /tmp/hd-devops-operator-policy.json)" --arg instance "arn:aws:ec2:ap-southeast-1:${ACCOUNT_ID}:instance/i-0123456789abcdef0" --arg document 'arn:aws:ssm:ap-southeast-1::document/AWS-StartPortForwardingSession' '{PolicyInputList:[$policy],ActionNames:["ssm:StartSession"],ResourceArns:[$instance,$document],ContextEntries:[{ContextKeyName:"aws:RequestedRegion",ContextKeyValues:["ap-southeast-1"],ContextKeyType:"string"},{ContextKeyName:"aws:MultiFactorAuthPresent",ContextKeyValues:["true"],ContextKeyType:"boolean"},{ContextKeyName:"ssm:resourceTag/Project",ContextKeyValues:["hd-devops"],ContextKeyType:"string"}]}' > /tmp/hd-devops-ssm-sim.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-ssm-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Resource:EvalResourceName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+
+jq '(.ContextEntries[] | select(.ContextKeyName == "aws:MultiFactorAuthPresent").ContextKeyValues) = ["false"]' /tmp/hd-devops-passrole-sim.json > /tmp/hd-devops-passrole-mfa-false-sim.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-passrole-mfa-false-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision}' --output table
+jq '.ContextEntries |= map(select(.ContextKeyName != "aws:MultiFactorAuthPresent"))' /tmp/hd-devops-passrole-sim.json > /tmp/hd-devops-passrole-mfa-missing-sim.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-passrole-mfa-missing-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision}' --output table
+jq '(.ContextEntries[] | select(.ContextKeyName == "aws:MultiFactorAuthPresent").ContextKeyValues) = ["false"]' /tmp/hd-devops-ssm-sim.json > /tmp/hd-devops-ssm-mfa-false-sim.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-ssm-mfa-false-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision}' --output table
+jq '.ContextEntries |= map(select(.ContextKeyName != "aws:MultiFactorAuthPresent"))' /tmp/hd-devops-ssm-sim.json > /tmp/hd-devops-ssm-mfa-missing-sim.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-ssm-mfa-missing-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision}' --output table
+
+jq -n --arg policy "$(cat /tmp/hd-devops-cfn-execution-policy.json)" '{PolicyInputList:[$policy],ActionNames:["ec2:RunInstances"],ResourceArns:["*"],ContextEntries:[{ContextKeyName:"aws:RequestedRegion",ContextKeyValues:["ap-southeast-1"],ContextKeyType:"string"},{ContextKeyName:"aws:RequestTag/Project",ContextKeyValues:["hd-devops"],ContextKeyType:"string"},{ContextKeyName:"ec2:InstanceType",ContextKeyValues:["m7i-flex.large"],ContextKeyType:"string"}]}' > /tmp/hd-devops-execution-sim.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-execution-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+jq '(.ContextEntries[] | select(.ContextKeyName == "aws:RequestTag/Project").ContextKeyValues) = ["unrelated"]' /tmp/hd-devops-execution-sim.json > /tmp/hd-devops-execution-wrong-tag-sim.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-execution-wrong-tag-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision}' --output table
+
+jq '(.ContextEntries[] | select(.ContextKeyName == "aws:MultiFactorAuthPresent").ContextKeyValues) = ["false"]' /tmp/hd-devops-operator-sim.json > /tmp/hd-devops-operator-mfa-false-sim.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-operator-mfa-false-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision}' --output table
+jq '.ContextEntries |= map(select(.ContextKeyName != "aws:MultiFactorAuthPresent"))' /tmp/hd-devops-operator-sim.json > /tmp/hd-devops-operator-mfa-missing-sim.json
+aws iam simulate-custom-policy --cli-input-json file:///tmp/hd-devops-operator-mfa-missing-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision}' --output table
+```
+
+Expected: `CreateStack`, the approved `PassRole`, and the tagged SSM session are `allowed`; `UpdateStack`, `DeleteStack` and `UpdateTerminationProtection` are `implicitDeny`. CreateStack/PassRole/SSM must be `explicitDeny` when MFA is false or missing. The execution policy should allow the tagged `m7i-flex.large` simulation and deny the wrong-Project tag. Any other missing context, unexpected allow, or failed simulation blocks attachment. The CloudFormation execution role needs its own administrator review because rollback permissions are intentionally present and tag-conditioned.
+
+After all reviews pass, the administrator can attach the exact drafts. `create-role` and `create-policy` fail safely if their global names already exist; stop and inspect rather than adopting/replacing an existing role or policy.
+
+```bash
+aws iam create-role --role-name hd-devops-k3s-cfn-exec --description 'Scoped CloudFormation execution for hd-devops-k3s' --assume-role-policy-document file:///tmp/hd-devops-cfn-exec-trust-policy.json --tags Key=Project,Value=hd-devops Key=Environment,Value=evaluation
+aws iam put-role-policy --role-name hd-devops-k3s-cfn-exec --policy-name HDDevOpsK3sExecution --policy-document file:///tmp/hd-devops-cfn-execution-policy.json
+aws iam create-policy --path /hd-devops/ --policy-name HDDevOpsK3sOperator --description 'MFA-gated named-stack operator for hd-devops K3s' --policy-document file:///tmp/hd-devops-operator-policy.json
+aws iam attach-user-policy --user-name hd-devops --policy-arn "arn:aws:iam::${ACCOUNT_ID}:policy/hd-devops/HDDevOpsK3sOperator"
+```
+
+Then test the attached principal's effective permissions, including account policies and boundaries:
+
+```bash
+USER_ARN="arn:aws:iam::${ACCOUNT_ID}:user/hd-devops"
+jq --arg principal "$USER_ARN" '{PolicySourceArn:$principal,ActionNames:.ActionNames,ResourceArns:.ResourceArns,ContextEntries:.ContextEntries}' /tmp/hd-devops-operator-sim.json > /tmp/hd-devops-principal-sim.json
+aws iam simulate-principal-policy --cli-input-json file:///tmp/hd-devops-principal-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+jq --arg principal "$USER_ARN" '{PolicySourceArn:$principal,ActionNames:.ActionNames,ResourceArns:.ResourceArns,ContextEntries:.ContextEntries}' /tmp/hd-devops-passrole-sim.json > /tmp/hd-devops-principal-passrole-sim.json
+aws iam simulate-principal-policy --cli-input-json file:///tmp/hd-devops-principal-passrole-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+jq --arg principal "$USER_ARN" '{PolicySourceArn:$principal,ActionNames:.ActionNames,ResourceArns:.ResourceArns,ContextEntries:.ContextEntries}' /tmp/hd-devops-ssm-sim.json > /tmp/hd-devops-principal-ssm-sim.json
+aws iam simulate-principal-policy --cli-input-json file:///tmp/hd-devops-principal-ssm-sim.json --query 'EvaluationResults[].{Action:EvalActionName,Resource:EvalResourceName,Decision:EvalDecision,Missing:MissingContextValues}' --output table
+```
+
+Expected: only `CreateStack` is allowed among the four stack actions; `iam:PassRole` is allowed only to the named CloudFormation role; MFA-false and missing-MFA simulations deny create/pass/session. Preserve the existing MFA and read-only policies. Do not grant the operator `DeleteStack`, `UpdateStack`, termination-protection, general IAM, or broad EC2 permissions. Remove temporary policy and simulation files after the administrator records the sanitized decisions: `rm -f /tmp/hd-devops-{operator-policy,cfn-execution-policy,cfn-exec-trust-policy,operator-findings,execution-findings,trust-findings,operator-sim,passrole-sim,ssm-sim,execution-sim,execution-wrong-tag-sim,operator-mfa-false-sim,operator-mfa-missing-sim,passrole-mfa-false-sim,passrole-mfa-missing-sim,ssm-mfa-false-sim,ssm-mfa-missing-sim,principal-sim,principal-passrole-sim,principal-ssm-sim}.json`.
 
 ## Provisioning (approval required)
 
@@ -70,17 +148,36 @@ Do not run until the owner explicitly approves spending the estimated credits an
 ```bash
 export AWS_REGION=ap-southeast-1
 export AWS_DEFAULT_REGION=ap-southeast-1
+export HD_DEVOPS_PREFLIGHT_CONFIRMED=PASS
 export HD_DEVOPS_CFN_ROLE_ARN='arn:aws:iam::<account-id>:role/hd-devops-k3s-cfn-exec'
 export HD_DEVOPS_AWS_APPROVED=CREATE
 bash scripts/aws/provision-k3s.sh
 ```
 
-The script validates the template, requires a second exact `CREATE hd-devops-k3s` confirmation, and refuses to update/adopt an existing stack. It creates a tagged dedicated VPC/subnet/route, SG with only public TCP 80/443, one EC2 instance, encrypted gp3 disk, and an SSM-only node role. SSH port 22 remains closed to the network. An ephemeral Ed25519 keypair is generated inside CloudShell; CloudFormation receives only its public half. The private key stays mode 0600 in CloudShell and supports package transfer over an SSM port-forwarded SSH connection as Ubuntu (root login and password authentication are disabled). IMDSv2 is required, K3s secrets encryption is enabled, and CloudFormation/instance termination protection are set in the initial stack create request. A failed creation is left for explicit inspection (`DO_NOTHING`); do not run a broad cleanup. The host installs checksum-pinned K3s and Helm v4.3.3, verifying both SHA-256 values before use. The Helm version was checked against the installed local client. Do not run the script with a production FYP identity or data. The account administrator should review the template and resource-type allowlist before owner approval.
+Set `HD_DEVOPS_PREFLIGHT_CONFIRMED=PASS` only because the reported preflight already succeeded; the provision script will not repeat it. It validates the CloudFormation template, requires a second exact `CREATE hd-devops-k3s` confirmation, and refuses to update/adopt an existing stack. It creates a tagged dedicated VPC/subnet/route, SG with only public TCP 80/443, one EC2 instance, encrypted gp3 disk, and an SSM-only node role. SSH port 22 remains closed to the network. An ephemeral Ed25519 keypair is generated inside CloudShell; CloudFormation receives only its public half. The private key stays mode 0600 in CloudShell and supports package transfer over an SSM port-forwarded SSH connection as Ubuntu (root login and password authentication are disabled). IMDSv2 is required, K3s secrets encryption is enabled, and CloudFormation/instance termination protection are set in the initial stack create request. A failed creation is left for explicit inspection (`DO_NOTHING`); do not run a broad cleanup. The host installs checksum-pinned K3s and Helm v4.3.3, verifying both SHA-256 values before use. Do not run the script with a production FYP identity or data. The account administrator should review the template and resource-type allowlist before owner approval.
 
 Run deployment only after provisioning approval and successful SSM/K3s readiness:
 
-1. In an approved clean local checkout, review the source commit and run the GHCR image publication script interactively. Keep packages private. The script will build admin/Flutter images because their existing Kind builds embed localhost URLs; other images are reused.
-2. Create an archive containing `charts/healthdastaan/`, `k8s/namespace.yaml`, `scripts/aws/deploy-k3s.sh` and `scripts/aws/verify-k3s.sh`, preserving their repository-relative paths. Upload this archive through the CloudShell console file upload. In CloudShell tab 1, start the SSM tunnel (fill in the instance ID from the stack output):
+1. After provisioning, copy the stack's public IP and derive the sslip.io host in Windows PowerShell 5.1. On the clean, pushed checkout, publish the initial private images using the existing local Docker images:
+
+   ```powershell
+   $CommitSha = (git rev-parse HEAD).Trim().ToLowerInvariant()
+   $ImageTag = "sha-$CommitSha"
+   Write-Host "Use image tag $ImageTag for the deployment command"
+   $PublicIp = Read-Host 'Public IPv4 from the hd-devops-k3s stack output'
+   $Domain = ($PublicIp -replace '\.', '-') + '.sslip.io'
+   .\scripts\aws\Publish-Images-GHCR.ps1 -Domain $Domain -GitHubUser 'YOUR_GITHUB_USERNAME'
+   ```
+
+   The script checks for these eight existing images and reuses them: `hd-devops-backend:1.0.0`, `hd-devops-ai:1.0.0`, `hd-devops-web:1.0.0`, `hd-devops-postgres:1.0.0`, `hd-devops-db-migrate:1.0.0`, `hd-devops-minio:1.0.0`, `hd-devops-minio-init:1.0.0`, and `hd-devops-fhir:1.0.0`. It builds only Admin and Flutter web once for the HTTPS API base. Docker must have an OS credential helper; authenticate with a short-lived GHCR `write:packages` token at the hidden Docker prompt and enter the script's exact `PUBLISH <full-commit-sha>` confirmation. Do not paste tokens in commands or save them in the repository. Keep all ten packages private, then confirm they exist under the immutable `sha-<full-commit-sha>` tag. The node deploy prompt later requires a short-lived `read:packages` token.
+2. On the same clean checkout, create the package with Windows PowerShell 5.1, preserving repository-relative paths, and upload it through the CloudShell console file upload as `$HOME/hd-devops-package.zip`:
+
+   ```powershell
+   $PackageEntries = @('charts/healthdastaan', 'k8s/namespace.yaml', 'scripts/aws/deploy-k3s.sh', 'scripts/aws/verify-k3s.sh')
+   Compress-Archive -Path $PackageEntries -DestinationPath (Join-Path $env:TEMP 'hd-devops-package.zip') -Force
+   ```
+
+   In CloudShell tab 1, start the SSM tunnel (fill in the instance ID from the stack output):
 
    ```bash
    aws ssm start-session --target i-REPLACE_WITH_HD_DEVOPS_INSTANCE --document-name AWS-StartPortForwardingSession --parameters '{"portNumber":["22"],"localPortNumber":["2222"]}'
@@ -103,7 +200,22 @@ Run deployment only after provisioning approval and successful SSM/K3s readiness
 
    Port 22 stays unreachable except through the authenticated SSM tunnel.
 3. This creates random independent synthetic/demo secrets only under `/root/.config/hd-devops-secrets` with owner-only permissions, prompts for a hidden GHCR read token, stores the image pull secret in Kubernetes, installs cert-manager and deploys the chart. It does not print credential values. The app routes are reachable over HTTP briefly while ACME HTTP-01 certificates are issued; the script only installs the HTTP-to-HTTPS redirect after all certificates are ready. Do not sign in or send any application data until the script finishes successfully and HTTP redirects are verified. Use synthetic records only. Demo emails are listed in [the local Docker guide](../docker/README.md). If needed, retrieve one password at a time in the authenticated interactive SSH session with `sudo cat /root/.config/hd-devops-secrets/demo_patient` (or the matching `demo_staff`, `demo_admin`, etc. filename); do not redirect, pipe, paste into a command, terminal recording or screenshot. Close the session and clear terminal scrollback after the demonstration.
-4. Run `sudo env HD_DEVOPS_DOMAIN=your-domain.example /opt/hd-devops/scripts/aws/verify-k3s.sh`. Inspect the output before sharing. It captures node/workload/service/ingress/PVC/security summaries and HTTP status codes without reading Secret resources.
+4. Run `sudo env HD_DEVOPS_DOMAIN=your-domain.example /opt/hd-devops/scripts/aws/verify-k3s.sh`. Inspect the report under `/opt/hd-devops/evidence/task-2.3/aws/` on the node; it captures node/workload/service/ingress/PVC/security summaries and HTTP status codes without reading Secret resources. The report file is root-only and may include IPs/hostnames. Review/redact it before copying it into the repository's `evidence/task-2.3/aws/`; do not add raw unreviewed logs. Capture only essential screenshots (node, ready replicas, services/Ingress/TLS, bound PVCs, and running app) directly into `evidence/task-2.3/aws/screenshots/` on the clean local checkout. Do not show credentials or account/session details.
+
+   To retrieve the report through the existing SSM tunnel, while connected to the node run:
+
+   ```bash
+   REPORT="$(sudo find /opt/hd-devops/evidence/task-2.3/aws -maxdepth 1 -type f -name 'verification-*.txt' -printf '%T@ %p\n' | sort -nr | head -1 | cut -d' ' -f2-)"
+   sudo install -o ubuntu -g ubuntu -m 0600 "$REPORT" /home/ubuntu/hd-devops-verification.txt
+   ```
+
+   In CloudShell's second tab (port-forwarding session still active), copy it from the node:
+
+   ```bash
+   scp -P 2222 -i "$HOME/.ssh/hd-devops-k3s-cloudshell" -o StrictHostKeyChecking=accept-new ubuntu@localhost:/home/ubuntu/hd-devops-verification.txt "$HOME/hd-devops-verification.txt"
+   ```
+
+   Review and sanitize it before using the CloudShell file-download control to save it in the local repository evidence folder. Remove temporary node/CloudShell copies after verifying the sanitized local file.
 5. From a private browser session, verify patient sign-in and one synthetic record/document journey, staff sign-in and the admin challenge. Record the admin MFA check as incomplete until its factor is fully exercised; do not represent AI inference as working (known HTTP 501). For storage/database persistence, confirm all three PVCs are Bound, perform one synthetic document upload/read, then restart the MinIO and PostgreSQL StatefulSet pods one at a time with `kubectl rollout restart statefulset/hd-devops-minio -n hd-devops` and `kubectl rollout restart statefulset/hd-devops-postgres -n hd-devops`; wait for each rollout and confirm the same synthetic object/record remains. This recovery exercise causes brief single-node service interruptions and should be scheduled after the initial public smoke check.
 
 ## Recovery and teardown

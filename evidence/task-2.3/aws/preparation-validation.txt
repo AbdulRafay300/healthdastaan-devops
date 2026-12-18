@@ -18,10 +18,9 @@ PASS  JSON syntax parse of all three IAM policy/trust drafts.
 PASS  updated AWS verification-script Bash syntax after HTTP-to-HTTPS checks.
 PASS  git diff --check.
 
-NOT RUN  AWS CloudFormation ValidateTemplate API, IAM simulation, AZ/AMI/quota
-         preflight or billing/credit check. These require AWS CloudShell and
-         account-specific permissions. Local expired AWS authentication was
-         not retried.
+NOT RUN from this workstation  AWS CloudFormation validation, IAM simulation,
+         AZ/AMI/quota calls or billing/credit inspection. These use CloudShell
+         and account-specific permissions. Local expired AWS auth was not retried.
 NOT RUN  Docker builds, image publication, AWS provisioning, Kubernetes
          deployment, public URL/authentication checks or storage/persistence
          recovery. No AWS resources were created and no GHCR images were pushed.
@@ -36,5 +35,9 @@ PASS  helm lint after the single SAN certificate change: 1 chart, 0 failures (ic
 PASS  K3s helm template: one Certificate with all three synthetic sslip.io hosts and the shared TLS Secret referenced by all three Ingresses.
 PASS  local Kind helm template: no TLS Certificate rendered.
 PASS  IAM policy/trust draft JSON parse and git diff --check.
-NOTE  An additional local Bash re-parse could not start because Windows bash.exe resolves to WSL with no installed distribution. Existing successful bash -n verification recorded above remains applicable; no AWS shell scripts changed after that recorded parse. AWS-side validations remain unrun.
+PASS  Bash syntax re-parse after provisioning gate changes using installed Git Bash.
 PASS  Operator IAM draft reviewed locally: named-stack read/creation only; no stack update, deletion, or termination-protection change permissions.
+
+PASS (owner-reported CloudShell, date not supplied) Singapore / m7i-flex.large / Ubuntu AMI resolved / 5-vCPU quota / zero running or pending instances at query / $115.02 credits.
+PASS (owner-reported) narrowly scoped HDDevOpsAmiReadOnly permission added. CRLF-to-LF issue reported; .gitattributes now enforces LF on *.sh and *.bash.
+NOT RUN by workstation: IAM Access Analyzer, IAM simulation/attachment, CloudFormation validate/create, image publication, or workload deployment. No AWS resource changes made here.

@@ -13,6 +13,10 @@ if [[ "${HD_DEVOPS_AWS_APPROVED:-}" != "CREATE" ]]; then
   echo 'BLOCKED: provisioning requires prior owner approval. After approval only, set HD_DEVOPS_AWS_APPROVED=CREATE.' >&2
   exit 20
 fi
+if [[ "${HD_DEVOPS_PREFLIGHT_CONFIRMED:-}" != "PASS" ]]; then
+  echo 'BLOCKED: review the completed CloudShell preflight and set HD_DEVOPS_PREFLIGHT_CONFIRMED=PASS; this script will not repeat it.' >&2
+  exit 26
+fi
 if [[ "${HD_DEVOPS_CFN_ROLE_ARN:-}" != arn:aws:iam::*:role/hd-devops-k3s-cfn-exec ]]; then
   echo 'BLOCKED: set HD_DEVOPS_CFN_ROLE_ARN to the reviewed hd-devops-k3s-cfn-exec role ARN.' >&2
   exit 21
@@ -22,8 +26,6 @@ if [[ "$configured_region" != "$REGION" ]]; then
   echo "BLOCKED: set the CloudShell AWS CLI region to $REGION; this script will not change it." >&2
   exit 22
 fi
-"${SCRIPT_DIR}/preflight-k3s.sh"
-
 if aws cloudformation describe-stacks --region "$REGION" --stack-name "$STACK" >/dev/null 2>&1; then
   echo "BLOCKED: stack $STACK already exists. Refusing to update or adopt it." >&2
   exit 23

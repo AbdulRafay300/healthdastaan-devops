@@ -1,0 +1,109 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ScopedCloudFormationStackOperations",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:DescribeStacks",
+        "cloudformation:DescribeStackEvents",
+        "cloudformation:DescribeStackResources",
+        "cloudformation:GetTemplate",
+        "cloudformation:ListStackResources"
+      ],
+      "Resource": "arn:aws:cloudformation:ap-southeast-1:<ACCOUNT_ID>:stack/hd-devops-k3s/*"
+    },
+    {
+      "Sid": "CreateOnlyTaggedNamedStackWithApprovedRoleAndResources",
+      "Effect": "Allow",
+      "Action": "cloudformation:CreateStack",
+      "Resource": "arn:aws:cloudformation:ap-southeast-1:<ACCOUNT_ID>:stack/hd-devops-k3s/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "hd-devops",
+          "cloudformation:RoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/hd-devops-k3s-cfn-exec"
+        },
+        "ForAllValues:StringEquals": {
+          "cloudformation:ResourceTypes": [
+            "AWS::EC2::VPC",
+            "AWS::EC2::Subnet",
+            "AWS::EC2::InternetGateway",
+            "AWS::EC2::VPCGatewayAttachment",
+            "AWS::EC2::RouteTable",
+            "AWS::EC2::Route",
+            "AWS::EC2::SubnetRouteTableAssociation",
+            "AWS::EC2::SecurityGroup",
+            "AWS::EC2::KeyPair",
+            "AWS::IAM::Role",
+            "AWS::IAM::InstanceProfile",
+            "AWS::EC2::LaunchTemplate",
+            "AWS::EC2::Instance"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ValidateCloudFormationTemplateSyntax",
+      "Effect": "Allow",
+      "Action": "cloudformation:ValidateTemplate",
+      "Resource": "*",
+      "Condition": { "StringEquals": { "aws:RequestedRegion": "ap-southeast-1" } }
+    },
+    {
+      "Sid": "VerifyCloudShellIdentity",
+      "Effect": "Allow",
+      "Action": "sts:GetCallerIdentity",
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadOnlyRegionalPreflightAndSsmConnection",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:DescribeAvailabilityZones",
+        "ec2:DescribeInstanceTypeOfferings",
+        "ec2:DescribeInstanceTypes",
+        "servicequotas:GetServiceQuota"
+      ],
+      "Resource": "*",
+      "Condition": { "StringEquals": { "aws:RequestedRegion": "ap-southeast-1" } }
+    },
+    {
+      "Sid": "ReadOnlyCanonicalUbuntuAmiParameter",
+      "Effect": "Allow",
+      "Action": "ssm:GetParameter",
+      "Resource": "arn:aws:ssm:ap-southeast-1::parameter/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
+    },
+    {
+      "Sid": "StartSessionOnlyOnTaggedDevOpsInstances",
+      "Effect": "Allow",
+      "Action": "ssm:StartSession",
+      "Resource": "arn:aws:ec2:ap-southeast-1:<ACCOUNT_ID>:instance/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-southeast-1",
+          "ssm:resourceTag/Project": "hd-devops"
+        }
+      }
+    },
+    {
+      "Sid": "UseOnlyTheSsmPortForwardDocument",
+      "Effect": "Allow",
+      "Action": "ssm:StartSession",
+      "Resource": "arn:aws:ssm:ap-southeast-1::document/AWS-StartPortForwardingSession",
+      "Condition": { "StringEquals": { "aws:RequestedRegion": "ap-southeast-1" } }
+    },
+    {
+      "Sid": "ControlOnlyOwnSessions",
+      "Effect": "Allow",
+      "Action": ["ssm:TerminateSession", "ssm:ResumeSession"],
+      "Resource": "arn:aws:ssm:ap-southeast-1:<ACCOUNT_ID>:session/${aws:username}-*"
+    },
+    {
+      "Sid": "PassOnlyHdDevOpsCloudFormationRole",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::<ACCOUNT_ID>:role/hd-devops-k3s-cfn-exec",
+      "Condition": { "StringEquals": { "iam:PassedToService": "cloudformation.amazonaws.com" } }
+    }
+  ]
+}

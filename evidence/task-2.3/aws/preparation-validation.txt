@@ -1,0 +1,40 @@
+HealthDastaan Task 2.3 AWS preparation validation
+Timestamp: 2026-12-18 05:15 UTC
+Scope: repository-local static checks only; not AWS deployment evidence.
+
+PASS  helm lint charts/healthdastaan --values charts/healthdastaan/values-k3s.yaml
+      Helm 4.3.3: 1 chart linted, 0 failed. Informational icon recommendation only.
+PASS  helm template ... values-k3s.yaml with synthetic example.org hosts,
+      HTTPS enabled and a synthetic full-length image SHA tag.
+PASS  full HTTPS K3s render includes the Traefik-only cert-manager HTTP-01
+      solver allowance on TCP 8089.
+PASS  rendered local origin remains http://localhost:8088; AWS profile origins
+      render as HTTPS hostnames without development ports.
+PASS  bash -n on scripts/aws/preflight-k3s.sh, provision-k3s.sh,
+      deploy-k3s.sh and verify-k3s.sh.
+PASS  bash -n on the extracted CloudFormation user-data shell block.
+PASS  PowerShell 5.1 parser validation of scripts/aws/Publish-Images-GHCR.ps1.
+PASS  JSON syntax parse of all three IAM policy/trust drafts.
+PASS  updated AWS verification-script Bash syntax after HTTP-to-HTTPS checks.
+PASS  git diff --check.
+
+NOT RUN  AWS CloudFormation ValidateTemplate API, IAM simulation, AZ/AMI/quota
+         preflight or billing/credit check. These require AWS CloudShell and
+         account-specific permissions. Local expired AWS authentication was
+         not retried.
+NOT RUN  Docker builds, image publication, AWS provisioning, Kubernetes
+         deployment, public URL/authentication checks or storage/persistence
+         recovery. No AWS resources were created and no GHCR images were pushed.
+NOT CAPTURED  AWS screenshots; there are no live nodes, workloads, services,
+              ingress or PVCs to document yet.
+
+All chart render inputs were synthetic. This log contains no account IDs,
+domains, credentials, secret values, kubeconfig data or environment files.
+
+Additional preparation verification (2026-12-18 05:26 UTC; repository-local only):
+PASS  helm lint after the single SAN certificate change: 1 chart, 0 failures (icon recommendation only).
+PASS  K3s helm template: one Certificate with all three synthetic sslip.io hosts and the shared TLS Secret referenced by all three Ingresses.
+PASS  local Kind helm template: no TLS Certificate rendered.
+PASS  IAM policy/trust draft JSON parse and git diff --check.
+NOTE  An additional local Bash re-parse could not start because Windows bash.exe resolves to WSL with no installed distribution. Existing successful bash -n verification recorded above remains applicable; no AWS shell scripts changed after that recorded parse. AWS-side validations remain unrun.
+PASS  Operator IAM draft reviewed locally: named-stack read/creation only; no stack update, deletion, or termination-protection change permissions.

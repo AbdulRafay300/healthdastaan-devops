@@ -22,6 +22,10 @@ Open the web portal at http://localhost:4001, admin at http://localhost:4002, or
 
 See [Docker setup and verification](docker/README.md) for ports, synthetic accounts, isolation, persistence, and future image tags. See the [Phase 2 evidence register](docs/phase-2.md) for verification status.
 
+## AWS K3s evaluation preparation
+
+An optional isolated AWS K3s deployment package is prepared but has not been provisioned. It uses an explicit approval gate, synthetic credentials, private GHCR images and a user-owned HTTPS domain. See [AWS K3s preparation](docs/aws-k3s.md) for CloudShell-only preflight and deployment steps, IAM review, cost estimates and teardown. The AWS evidence register is under [evidence/task-2.3/aws](evidence/task-2.3/aws/README.md). Do not retry the expired local AWS CLI session; use CloudShell for approved manual AWS commands.
+
 ## Local Kubernetes deployment
 
 Task 2.3 uses a dedicated Kind cluster and the reusable Helm chart. It does not replace or stop the Docker Compose stack. See the [Kubernetes deployment guide](docs/kubernetes.md) for prerequisites, secret handling, URLs, verification commands, and current limitations. Run `.\scripts\Deploy-Kind.ps1` to create or update only the `hd-devops` Kind cluster.
@@ -29,7 +33,7 @@ Task 2.3 uses a dedicated Kind cluster and the reusable Helm chart. It does not 
 ## Planned DevOps Stack
 
 - Docker and Docker Compose
-- Kubernetes (Kind)
+- Kubernetes (Kind; AWS K3s preparation only, not deployed)
 - Helm
 - GitHub Actions
 - GitHub Container Registry

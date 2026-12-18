@@ -18,6 +18,10 @@ spec:
       restartPolicy: Never
       serviceAccountName: hd-devops-app
       automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -30,8 +34,7 @@ spec:
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           command: ["sh", "-ec", "until pg_isready -h hd-devops-postgres -U hd_devops_migrate -d hd_devops; do sleep 3; done"]
           resources:
-            requests: { cpu: 25m, memory: 32Mi }
-            limits: { cpu: 100m, memory: 64Mi }
+            {{- toYaml .Values.resources.migrateWait | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: ["ALL"] }
@@ -49,8 +52,7 @@ spec:
           volumeMounts:
             - { name: migration-secrets, mountPath: /run/secrets, readOnly: true }
           resources:
-            requests: { cpu: 100m, memory: 256Mi }
-            limits: { cpu: "1", memory: 1Gi }
+            {{- toYaml .Values.resources.migrate | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -81,6 +83,10 @@ spec:
       restartPolicy: Never
       serviceAccountName: hd-devops-app
       automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
@@ -93,8 +99,7 @@ spec:
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           command: ["/usr/local/bin/busybox", "sh", "-ec", "until /usr/local/bin/busybox wget -q -O /dev/null http://hd-devops-minio:9000/minio/health/ready; do sleep 3; done"]
           resources:
-            requests: { cpu: 25m, memory: 32Mi }
-            limits: { cpu: 100m, memory: 64Mi }
+            {{- toYaml .Values.resources.minioInitWait | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: ["ALL"] }
@@ -106,8 +111,7 @@ spec:
             - { name: init-secrets, mountPath: /run/secrets, readOnly: true }
             - { name: tmp, mountPath: /tmp }
           resources:
-            requests: { cpu: 25m, memory: 64Mi }
-            limits: { cpu: 200m, memory: 512Mi }
+            {{- toYaml .Values.resources.minioInit | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

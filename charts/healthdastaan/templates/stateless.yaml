@@ -35,6 +35,10 @@ spec:
     spec:
       serviceAccountName: hd-devops-app
       automountServiceAccountToken: false
+      {{- with $root.Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: true
@@ -147,7 +151,7 @@ spec:
             - name: INTERNAL_API_BASE_URL
               value: "http://hd-devops-backend:3000"
             - name: WEB_PUBLIC_ORIGIN
-              value: "http://localhost:8088"
+              value: {{ printf "%s://%s%s" $root.Values.ingress.scheme $root.Values.ingress.host $root.Values.ingress.externalPort | quote }}
           startupProbe:
             httpGet: { path: /, port: http }
             periodSeconds: 5

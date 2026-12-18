@@ -170,10 +170,21 @@ jobs:
           const results = (report.Results ?? []).flatMap((result) => result.Vulnerabilities ?? []);
           const blocked = results.filter((finding) => ['HIGH', 'CRITICAL'].includes(finding.Severity));
           console.log(`Trivy summary for ${process.env.IMAGE_NAME}: findings=${results.length}, high_or_critical=${blocked.length}`);
+          for (const finding of blocked) {
+            console.log(`${finding.Severity} ${finding.VulnerabilityID} ${finding.PkgName}@${finding.InstalledVersion} fixed=${finding.FixedVersion || 'unfixed'}: ${finding.Title || ''}`);
+          }
           if (blocked.length) process.exit(1);
           NODE
         env:
           IMAGE_NAME: ${{ matrix.name }}
+      - name: Upload Trivy report even when the security gate fails
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: trivy-${{ matrix.name }}-${{ github.run_id }}
+          path: trivy-${{ matrix.name }}.json
+          if-no-files-found: warn
+          retention-days: 30
 
   deployment-config:
     name: Validate deployment configuration

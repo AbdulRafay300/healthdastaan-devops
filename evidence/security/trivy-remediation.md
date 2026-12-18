@@ -1,6 +1,20 @@
 # Trivy remediation evidence
 
-Updated 2026-12-19 on `feature/phase2-completion-audit`. The latest completed image scan is GitHub Actions [run 50388619150](https://github.com/AbdulRafay300/healthdastaan-devops/actions/runs/50388619150), commit `0dec9f3f22d52600b77403fa920a04d4035bb4dd`. Application checks passed. Image gates correctly failed because the then-current images contained HIGH/CRITICAL findings. JSON report artifacts were uploaded for all image jobs even when the gate failed.
+Updated 2026-12-19 on `feature/phase2-completion-audit`. The latest completed scan is GitHub Actions [run 50398639401](https://github.com/AbdulRafay300/healthdastaan-devops/actions/runs/50398639401), commit `e657532330dfcdb47d82eff625f56a577b180e98`. Application quality checks passed. The image gate correctly failed closed. Its Trivy reports are uploaded even when a scan fails; the sanitized per-package HIGH/CRITICAL findings are in [CSV evidence](trivy-findings-run-50398639401.csv). Fresh images built from the uncommitted remediation below still need a CI scan; the figures in this report are from the previous pushed images, not those local rebuilds.
+
+## Latest pushed-image scan (run 50398639401)
+
+| Image | HIGH | CRITICAL | Remediation in the current worktree |
+|---|---:|---:|---|
+| AI | 49 | 0 | Rebased runtime on pinned Python 3.12 Alpine 3.23 and applies Alpine updates. |
+| PostgreSQL | 101 | 2 | Rebased PostgreSQL 16 on pinned Alpine 3.23, compiles pinned pgvector 1.0.0, and applies Alpine updates. |
+| Migration | 32 | 2 | Removes unused global npm/corepack from the migration runtime. |
+| FHIR | 13 | 6 | Updated immutable HAPI image pin. Remaining Debian OS and bundled Java dependency findings need a fresh scan; do not suppress the gate or replace HAPI libraries outside a compatible upstream release. |
+| Gateway | 13 | 6 | Uses pinned nginx-unprivileged 1.30.1 Alpine 3.23 with package updates. |
+| MinIO initialization | 6 | 0 | Uses Go 1.27.5 builder, addressing the reported Go standard-library CVEs. |
+| Flutter web | 13 | 6 | Uses pinned nginx-unprivileged 1.30.1 Alpine 3.23 with package updates. |
+
+The CI run's 249 HIGH/CRITICAL package rows are preserved in the CSV with CVE, package, installed/fixed versions, severity, target and title. Do not interpret those old-image findings as scan results for the revised worktree. Backend, web, admin and MinIO gates passed in run 50398639401.
 
 ## Previous scan findings
 
@@ -40,8 +54,10 @@ Backend, web and admin lint/type checks/tests, backend build, AI `pip check`, an
 
 The previous failed MinIO build exposed a missing explicit `golang.org/x/crypto` / `x/text` compatibility update; those were corrected from Go's resolver output. The next run then exposed the Alpine `ls` behavior mismatch in an upstream test. Those are resolved in the final successful MinIO builder run. The previous PostgreSQL build lacked `ca-certificates` in its compile stage; the explicit build dependency fixed pinned-source TLS fetch and the complete image build passed.
 
-## Pending confirmation
+## Verification and remaining gate
 
-These image builds and tests do not prove that Trivy's HIGH/CRITICAL gate passes. A new PR Actions run is required to scan the rebuilt sources and publish fresh JSON artifacts. Any remaining findings must be reviewed from that run, with exceptions requested only if an upstream fix is unavailable and approval is obtained. Do not treat the previous counts as current scan results.
+Local builds of AI, PostgreSQL/pgvector, migration, Flutter web, gateway and MinIO initialization passed. The current image metadata reports AI 39,983,305 bytes (`10001:10001`), PostgreSQL 121,076,876 bytes (`postgres`), migration 154,074,017 bytes (`node`), Flutter web 52,660,330 bytes (`101:101`), gateway 33,766,890 bytes (`101:101`) and MinIO initialization 12,596,953 bytes (`65532:65532`). A network-disabled, tmpfs-only PostgreSQL smoke container created pgvector 1.0.0 without accessing a persistent volume or Compose database. Relevant app regressions and image scan gates must be verified on the pushed commit; completed suites are listed in the historical baseline section below and are not repeated here.
+
+The current worktree does not establish a clean HIGH/CRITICAL gate. A new PR Actions run is required to scan the revised sources and publish fresh JSON reports. FHIR findings are a known blocker pending compatible upstream fixes or a narrowly scoped human-approved exception. Never lower the gate or describe the old run's findings as resolved before that scan.
 
 The Task 2.2 baseline's seven moderate advisories remain recorded. They are distinct from the new current backend npm audit count above and are not silently represented as fixed.

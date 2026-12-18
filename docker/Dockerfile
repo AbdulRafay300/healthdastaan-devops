@@ -1,6 +1,6 @@
 FROM busybox:1.37.0-musl@sha256:ab3c17bffe320906cb217e1ef8d840a2c188a4a133b53216f6f10acb6360981d AS tools
 
-FROM golang:1.27.3-alpine3.23@sha256:5d5113301ffcac84e2bfb20c42648803fecaea6789c89bb9b66884e18cbb30a7 AS mc-build
+FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS mc-build
 RUN apk add --no-cache coreutils git
 ENV GOTOOLCHAIN=local
 WORKDIR /src
@@ -20,28 +20,24 @@ RUN go get \
     && mkdir -p /out \
     && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/mc .
 
-FROM postgres:16-trixie@sha256:a58e0deb74f7f4e9241cabc21dc18b9ba9d1e6d311fe099edbfd52fc8692c811 AS postgres-base
+FROM postgres:16-alpine3.23@sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06 AS postgres-base
 
 FROM postgres-base AS pgvector-build
 USER root
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends build-essential ca-certificates git postgresql-server-dev-16 \
-    && rm -rf /var/lib/apt/lists/*
+RUN apk add --no-cache build-base ca-certificates git
 WORKDIR /tmp/pgvector
 RUN git init \
     && git remote add origin https://github.com/pgvector/pgvector.git \
     && git fetch --depth 1 origin 5ffa949c3f286ec8fe3b37ec4c17dd24d2522afc \
     && git checkout --detach FETCH_HEAD \
-    && make \
-    && make install
+    && make with_llvm=no \
+    && make install with_llvm=no
 
 FROM postgres-base AS postgres
 USER root
-RUN apt-get update \
-    && apt-get upgrade -y --no-install-recommends \
-    && rm -rf /var/lib/apt/lists/*
-COPY --from=pgvector-build /usr/lib/postgresql/16/lib/vector.so /usr/lib/postgresql/16/lib/vector.so
-COPY --from=pgvector-build /usr/share/postgresql/16/extension/ /usr/share/postgresql/16/extension/
+RUN apk upgrade --no-cache
+COPY --from=pgvector-build /usr/local/lib/postgresql/vector.so /usr/local/lib/postgresql/vector.so
+COPY --from=pgvector-build /usr/local/share/postgresql/extension/ /usr/local/share/postgresql/extension/
 COPY --chmod=0755 postgres/10-devops-roles.sh /docker-entrypoint-initdb.d/
 USER postgres
 
@@ -65,7 +61,7 @@ COPY --from=tools /bin/busybox /usr/local/bin/busybox
 RUN ["/usr/local/bin/busybox", "install", "-d", "-o", "65532", "-g", "65532", "/data"]
 USER 65532:65532
 
-FROM nginxinc/nginx-unprivileged:1.28.1-alpine3.23@sha256:4655ddff4704d6b6c85f5a5862b5d0840941fcc95a4f4668f04b1d6f85858e7c AS gateway
+FROM nginxinc/nginx-unprivileged:1.30.1-alpine3.23@sha256:acc3239879a65d9e3d250b21847ec3f34f33367017394d22830242af15cf1cb0 AS gateway
 USER root
 RUN apk upgrade --no-cache
 COPY gateway/default.conf /etc/nginx/conf.d/default.conf

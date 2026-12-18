@@ -79,6 +79,12 @@ Known limits retained: AI inference HTTP 501, incomplete admin MFA verification,
 - No authenticated patient/staff journey, app-data persistence, rollback result or current AWS billing balance is asserted. Current credits/spend remain blocked on CloudShell access.
 - The previous untracked review ZIP and screenshot directory were preserved. The new screenshot is separate under `evidence/phase-4/` and contains only the public unauthenticated homepage.
 
+## 2026-12-19 read-only public endpoint verification
+
+- From the workstation, `curl.exe --max-time 20 -sS -o NUL -w '%{http_code} %{url_effective} %{redirect_url}'` returned **200** for the public web homepage, admin login page, mobile web homepage and `/v1/health/ready` over HTTPS. TLS verification succeeded for all four URLs.
+- The HTTP homepage returned **301** to `https://13-229-235-189.sslip.io:8443/`. This confirms the live redirect defect remains unresolved; port 8443 is not the expected public HTTPS port 443.
+- The checks were unauthenticated GET requests only. The readiness response body, patient/staff data, application credentials and AWS APIs were not accessed. No AWS resource was changed. The earlier stack/node/SSH facts remain owner-reported; HTTPS endpoint reachability is independently rechecked, but authenticated application behavior, current node capacity, workload details and billing are not verified here.
+
 ## 2026-12-18 deployment-fix synchronization: local evidence
 
 - Provision script uses approved AWS CLI tag syntax, `--disable-rollback`, exact pinned Ubuntu AMI parameter, and retains approval/termination-protection gates.

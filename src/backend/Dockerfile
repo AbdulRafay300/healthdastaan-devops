@@ -24,6 +24,8 @@ RUN rm -rf node_modules/prisma node_modules/.bin/prisma node_modules/@prisma/eng
 
 FROM base AS migration
 ENV NODE_ENV=production
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/corepack
 RUN apk add --no-cache postgresql17-client
 COPY --from=production /app/node_modules ./node_modules
 COPY prisma/schema.prisma ./prisma/

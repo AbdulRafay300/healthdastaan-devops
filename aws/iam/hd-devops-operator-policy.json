@@ -49,8 +49,6 @@
             "AWS::EC2::SubnetRouteTableAssociation",
             "AWS::EC2::SecurityGroup",
             "AWS::EC2::KeyPair",
-            "AWS::IAM::Role",
-            "AWS::IAM::InstanceProfile",
             "AWS::EC2::LaunchTemplate",
             "AWS::EC2::Instance"
           ]

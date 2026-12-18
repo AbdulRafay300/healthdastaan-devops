@@ -51,7 +51,8 @@ if [[ ! -s "$KEY_PATH" ]]; then
 fi
 public_key="$(<"${KEY_PATH}.pub")"
 
-echo 'This will create only the tagged hd-devops VPC, subnet, internet gateway, security group, IAM node role/profile, EC2 instance and encrypted root volume in ap-southeast-1.'
+echo 'This will create only the tagged hd-devops VPC, subnet, internet gateway, security group, key pair, launch template, EC2 instance and encrypted root volume in ap-southeast-1.'
+echo 'The administrator-created hd-devops-k3s-node-role and hd-devops-k3s-node-profile must already exist; this stack does not create IAM resources.'
 echo 'Inbound public access: TCP 80/443 only. SSH is reachable only through the authenticated SSM port-forward session. The stack and EC2 instance have termination protection.'
 read -r -p 'Type CREATE hd-devops-k3s after reviewing the credit estimate: ' confirmation
 if [[ "$confirmation" != 'CREATE hd-devops-k3s' ]]; then
@@ -65,12 +66,10 @@ aws cloudformation create-stack \
   --template-body "file://${TEMPLATE}" \
   --parameters "ParameterKey=CloudShellPublicKey,ParameterValue=${public_key}" \
   --role-arn "$HD_DEVOPS_CFN_ROLE_ARN" \
-  --capabilities CAPABILITY_NAMED_IAM \
   --resource-types \
     AWS::EC2::VPC AWS::EC2::Subnet AWS::EC2::InternetGateway AWS::EC2::VPCGatewayAttachment \
     AWS::EC2::RouteTable AWS::EC2::Route AWS::EC2::SubnetRouteTableAssociation \
-    AWS::EC2::SecurityGroup AWS::IAM::Role AWS::IAM::InstanceProfile \
-    AWS::EC2::LaunchTemplate AWS::EC2::Instance \
+    AWS::EC2::SecurityGroup AWS::EC2::KeyPair AWS::EC2::LaunchTemplate AWS::EC2::Instance \
   --enable-termination-protection \
   --on-failure DO_NOTHING \
   --tags Project=hd-devops Environment=evaluation ManagedBy=healthdastaan-devops >/dev/null

@@ -79,3 +79,49 @@ SHA256  aws/k3s/stack.yaml
 REPORTED CloudFormation ValidateTemplate failure received from owner; stack was
          independently absent per owner-reported DescribeStacks result. No AWS
          API call or resource creation performed by this workstation.
+
+CloudFormation IAM capability/resource-type correction (2026-12-18):
+REPORTED Owner: ValidateTemplate passed for commit 20adb64; stack creation then
+         required CAPABILITY_NAMED_IAM, incompatible with the restricted
+         ResourceTypes path while the template contained IAM resources.
+PASS  Removed IAM Role/InstanceProfile resources; template references the
+      administrator-created hd-devops-k3s-node-profile by fixed name.
+PASS  Added EC2-only node-role trust draft and admin-only role/profile setup
+      commands attaching AmazonSSMManagedInstanceCore.
+PASS  Removed node IAM create/attach/read/delete permissions from the execution
+      policy; retained only exact EC2-service PassRole for the node role.
+PASS  Removed IAM resource types from the strict operator allowlist and
+      CAPABILITY_NAMED_IAM from the provisioning command. Null:false, MFA and
+      the named CloudFormation PassRole restrictions remain.
+PASS  cfn-lint 1.64.0 full template: zero findings.
+PASS  bash -n scripts/aws/provision-k3s.sh.
+PASS  Targeted IAM policy JSON, EC2-only ResourceTypes, MFA, and scoped
+      execution-role PassRole assertions.
+NOT RUN  IAM/CloudFormation APIs, IAM simulations, attachment, provisioning,
+         builds, or public service checks.
+
+CloudFormation IAM capability/resource-type resolution (2026-12-18; local):
+REPORTED Owner: ValidateTemplate passed for commit 20adb64; CreateStack then
+         required CAPABILITY_NAMED_IAM while using the strict ResourceTypes list.
+PASS  Removed stack IAM Role/InstanceProfile; LaunchTemplate references the
+      existing hd-devops-k3s-node-profile by fixed name.
+PASS  Added EC2-only node trust draft and administrator-only role/profile
+      commands using only AmazonSSMManagedInstanceCore.
+PASS  Removed execution-role IAM create/attach/read/delete permissions;
+      retained exact iam:PassRole to the node role for ec2.amazonaws.com.
+PASS  Removed IAM types from the Null:false operator allowlist and removed
+      CAPABILITY_NAMED_IAM from provisioning arguments. MFA remains enforced.
+PASS  cfn-lint 1.64.0 full template (zero findings); bash -n provisioning
+      script; JSON parsing and exact template/script/policy resource-type
+      equality; targeted MFA and PassRole policy assertions; git diff --check.
+NOT RUN  AWS role/profile creation, IAM or CloudFormation API/simulations,
+         deployment, image builds, or unrelated verification.
+
+CloudFormation profile separation review bundle (2026-12-18; local):
+PASS  PowerShell Compress-Archive produced
+      evidence/task-2.3/aws/hd-devops-cfn-profile-separation.zip (23,379 bytes).
+PASS  Archive contains only stack.yaml, provision-k3s.sh, the four IAM policy/
+      trust JSON files, and docs/aws-k3s.md; no generated credential files.
+SHA256  2AD4B4C03F672FF80F4E3A3B60D2EA1E979C9ACF077078538F56DB0200C43968
+PASS  Reused cfn-lint and targeted policy-check results recorded above; no AWS,
+      IAM simulation, policy update, role/profile creation, or EC2 action run.

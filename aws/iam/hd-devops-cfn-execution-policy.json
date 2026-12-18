@@ -200,39 +200,6 @@
       "Resource": "arn:aws:ssm:ap-southeast-1:<ACCOUNT_ID>:parameter/ec2/keypair/*"
     },
     {
-      "Sid": "CreateAndTagOnlyTheHdDevOpsNodeRole",
-      "Effect": "Allow",
-      "Action": ["iam:CreateRole", "iam:TagRole"],
-      "Resource": "arn:aws:iam::<ACCOUNT_ID>:role/hd-devops-k3s-node-role",
-      "Condition": { "StringEquals": { "aws:RequestTag/Project": "hd-devops" } }
-    },
-    {
-      "Sid": "ReadOrRemoveOnlyTheTaggedHdDevOpsNodeRole",
-      "Effect": "Allow",
-      "Action": ["iam:GetRole", "iam:DeleteRole"],
-      "Resource": "arn:aws:iam::<ACCOUNT_ID>:role/hd-devops-k3s-node-role",
-      "Condition": { "StringEquals": { "aws:ResourceTag/Project": "hd-devops" } }
-    },
-    {
-      "Sid": "AttachOnlyTheManagedSsmAgentPolicy",
-      "Effect": "Allow",
-      "Action": ["iam:AttachRolePolicy", "iam:DetachRolePolicy"],
-      "Resource": "arn:aws:iam::<ACCOUNT_ID>:role/hd-devops-k3s-node-role",
-      "Condition": { "ArnEquals": { "iam:PolicyARN": "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore" } }
-    },
-    {
-      "Sid": "ManageOnlyTheHdDevOpsInstanceProfile",
-      "Effect": "Allow",
-      "Action": [
-        "iam:CreateInstanceProfile",
-        "iam:AddRoleToInstanceProfile",
-        "iam:GetInstanceProfile",
-        "iam:RemoveRoleFromInstanceProfile",
-        "iam:DeleteInstanceProfile"
-      ],
-      "Resource": "arn:aws:iam::<ACCOUNT_ID>:instance-profile/hd-devops-k3s-node-profile"
-    },
-    {
       "Sid": "PassOnlyHdDevOpsNodeRoleToEc2",
       "Effect": "Allow",
       "Action": "iam:PassRole",

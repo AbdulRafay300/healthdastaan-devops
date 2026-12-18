@@ -60,18 +60,6 @@ Resources:
         - { IpProtocol: udp, FromPort: 53, ToPort: 53, CidrIp: 10.84.0.0/16, Description: VPC DNS resolver }
         - { IpProtocol: tcp, FromPort: 53, ToPort: 53, CidrIp: 10.84.0.0/16, Description: VPC DNS resolver TCP fallback }
       Tags: [{Key: Name, Value: hd-devops-k3s-ingress}, {Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}]
-  NodeRole:
-    Type: AWS::IAM::Role
-    Properties:
-      RoleName: hd-devops-k3s-node-role
-      AssumeRolePolicyDocument:
-        Version: '2012-10-17'
-        Statement: [{Effect: Allow, Principal: {Service: ec2.amazonaws.com}, Action: sts:AssumeRole}]
-      ManagedPolicyArns: [arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore]
-      Tags: [{Key: Project, Value: hd-devops}, {Key: Environment, Value: evaluation}]
-  NodeProfile:
-    Type: AWS::IAM::InstanceProfile
-    Properties: { InstanceProfileName: hd-devops-k3s-node-profile, Roles: [!Ref NodeRole] }
   CloudShellKeyPair:
     Type: AWS::EC2::KeyPair
     Properties:
@@ -86,7 +74,7 @@ Resources:
         ImageId: !Ref UbuntuAmiId
         InstanceType: !Ref InstanceType
         KeyName: !Ref CloudShellKeyPair
-        IamInstanceProfile: { Name: !Ref NodeProfile }
+        IamInstanceProfile: { Name: hd-devops-k3s-node-profile }
         NetworkInterfaces:
           - DeviceIndex: 0
             AssociatePublicIpAddress: true

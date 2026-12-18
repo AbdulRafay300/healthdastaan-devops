@@ -6,6 +6,8 @@ Status: **pre-deployment preparation only**. No AWS credentials or API calls wer
 
 - `aws/k3s/stack.yaml`: tagged isolated single-node VPC/EC2 K3s CloudFormation template, encrypted gp3 volume, public web ingress ports only, and an ephemeral keypair usable only through SSM port forwarding.
 - `aws/iam/`: account-ID-placeholder drafts for scoped CloudFormation execution, trust and operator permissions.
+- `aws/iam/hd-devops-k3s-node-trust-policy.json`: EC2-only trust document for the administrator-created node role.
+- `aws/iam/hd-devops-k3s-node-trust-policy.json`: EC2-only trust document for the administrator-created node role.
 - `scripts/aws/preflight-k3s.sh`: read-only CloudShell capacity-offering, type, AMI and quota check.
 - `scripts/aws/provision-k3s.sh`: approval-gated provisioning script; not executed.
 - `scripts/aws/Publish-Images-GHCR.ps1`: private immutable image preparation/publication; not executed. Requires separate approval to publish.
@@ -46,3 +48,21 @@ Known limits retained: AI inference HTTP 501, incomplete admin MFA verification,
 - `cfn-lint` 1.64.0 full-template validation: **PASS**, zero findings. `git diff --check`: **PASS**.
 - No AWS API calls or provisioning were performed from this workstation. No image builds, IAM checks, or new screenshots were needed for this template-only correction.
 - Corrected `aws/k3s/stack.yaml` SHA-256: `59144882296AA8ACBA1AB6A8EF335ACE8AAD9E49A590FC82208AC1FBD45A083E`.
+
+## CloudFormation IAM capability/resource-type resolution
+
+- Owner reported `ValidateTemplate` passed for commit `20adb64`, followed by the requirement for `CAPABILITY_NAMED_IAM` conflicting with the restricted `--resource-types` allowlist.
+- Removed the EC2 SSM node role and instance profile from the stack. `NodeLaunchTemplate` now references the fixed pre-existing `hd-devops-k3s-node-profile` name.
+- Added a trust-policy draft and administrator-only CloudShell commands to create the dedicated EC2 role/profile and attach only `AmazonSSMManagedInstanceCore`. The CloudFormation execution policy no longer creates, attaches, reads or deletes the node role/profile; its exact `iam:PassRole` to the node role for `ec2.amazonaws.com` remains.
+- Removed `AWS::IAM::Role` and `AWS::IAM::InstanceProfile` from the strict operator `cloudformation:ResourceTypes` allowlist while retaining `Null:false`, the full set of stack EC2 resource types, MFA enforcement and the named CloudFormation role PassRole restriction. Removed `CAPABILITY_NAMED_IAM` from the create-stack command.
+- Local checks: `cfn-lint` 1.64.0 full template **PASS** (zero findings); `bash -n scripts/aws/provision-k3s.sh` **PASS**; policy JSON and targeted ResourceTypes/MFA/PassRole assertions **PASS**; `git diff --check` **PASS**.
+- No administrator IAM command, Access Analyzer, AWS simulation, CloudFormation API, or resource provisioning was performed. No image builds or screenshots were needed for this local manifest/policy correction.
+
+## Resolve CloudFormation IAM capability conflict
+
+- Owner reported `ValidateTemplate` passed for commit `20adb64`, but stack creation required `CAPABILITY_NAMED_IAM` while the strict CloudFormation `ResourceTypes` list was also supplied.
+- Removed IAM role/profile resources from the template. It now references the administrator-created `hd-devops-k3s-node-profile`; the new node-role trust document permits only EC2 to assume the role, and administrator-only commands attach only `AmazonSSMManagedInstanceCore`.
+- Removed node-role/profile create, attach, read and delete actions from the CloudFormation execution policy; retained `iam:PassRole` only for the named node role and EC2 service. Removed IAM resource types from the operator allowlist and `CAPABILITY_NAMED_IAM` from the provisioning command. MFA enforcement and the `Null:false` resource-type guard remain.
+- Local checks passed: `cfn-lint` 1.64.0 on the full template (zero findings), Bash syntax for the provisioning script, IAM JSON parsing, exact equality of template/operator/script resource-type allowlists, and targeted MFA/PassRole assertions.
+- No IAM or CloudFormation API actions, simulations, role/profile creation, deployment, image builds or screenshots were performed.
+- Review package: `hd-devops-cfn-profile-separation.zip` (23,379 bytes) contains the updated CloudFormation template, provisioning script, four IAM JSON documents and `docs/aws-k3s.md`. SHA-256: `2AD4B4C03F672FF80F4E3A3B60D2EA1E979C9ACF077078538F56DB0200C43968`. Entries were inspected; this archive contains no generated credentials or environment files.

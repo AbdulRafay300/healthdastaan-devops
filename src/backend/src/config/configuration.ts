@@ -3,10 +3,10 @@ import { registerAs } from '@nestjs/config';
 export default registerAs('app', () => ({
   env: process.env.NODE_ENV || 'development',
   port: parseInt(process.env.PORT || '3000', 10),
+  metricsPort: parseInt(process.env.METRICS_PORT || '9464', 10),
   appName: process.env.APP_NAME || 'HealthDastaanBackend',
   appVersion: process.env.APP_VERSION || '1.0.0',
-  enableSwagger:
-    process.env.NODE_ENV !== 'production' && process.env.ENABLE_SWAGGER !== 'false',
+  enableSwagger: process.env.NODE_ENV !== 'production' && process.env.ENABLE_SWAGGER !== 'false',
   database: {
     url: process.env.DATABASE_URL,
     directUrl: process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL,
@@ -28,7 +28,8 @@ export default registerAs('app', () => ({
     cnicEncryptionKey: process.env.CNIC_ENCRYPTION_KEY,
     corsAllowedOrigins: (process.env.CORS_ALLOWED_ORIGINS || '')
       .split(',')
-      .map((o) => o.trim()).filter(Boolean),
+      .map((o) => o.trim())
+      .filter(Boolean),
     throttleTtl: parseInt(process.env.THROTTLE_TTL || '60', 10),
     throttleLimit: parseInt(process.env.THROTTLE_LIMIT || '100', 10),
   },
@@ -58,7 +59,7 @@ export default registerAs('app', () => ({
     ollamaBaseUrl: process.env.OLLAMA_BASE_URL || 'http://ollama:11434',
   },
   fhir: {
-    hapiBaseUrl: process.env.HAPI_FHIR_BASE_URL || 'https://fhir.healthdastaan.com',
+    hapiBaseUrl: process.env.HAPI_FHIR_BASE_URL || 'http://127.0.0.1:8080',
     username: process.env.HAPI_FHIR_USERNAME,
     password: process.env.HAPI_FHIR_PASSWORD,
     apiKey: process.env.HAPI_FHIR_API_KEY,
@@ -66,7 +67,7 @@ export default registerAs('app', () => ({
   email: {
     apiKey: process.env.EMAIL_API_KEY,
     from: process.env.EMAIL_FROM || 'HealthDastaan <noreply@healthdastaan.com>',
-    frontendUrl: process.env.FRONTEND_URL || 'https://healthdastaan.com',
+    frontendUrl: process.env.FRONTEND_URL || 'http://localhost:4001',
   },
   sms: {
     providerUrl: process.env.SMS_PROVIDER_URL || '',

@@ -1,0 +1,268 @@
+name: hd-devops
+
+services:
+  postgres:
+    container_name: hd-devops-postgres
+    image: ${HD_IMAGE_PREFIX:-hd-devops}-postgres:${HD_IMAGE_TAG:-1.0.0}
+    build:
+      context: ./docker
+      target: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hd_devops
+      POSTGRES_USER: hd_devops_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_owner
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets: [pg_owner, pg_app, pg_migrate]
+    volumes: [postgres:/var/lib/postgresql/data]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "hd_devops_owner", "-d", "hd_devops"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+
+  db-migrate:
+    container_name: hd-devops-db-migrate
+    image: ${HD_IMAGE_PREFIX:-hd-devops}-db-migrate:${HD_IMAGE_TAG:-1.0.0}
+    build:
+      context: ./src/backend
+      target: migration
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    secrets: [pg_migrate, demo_admin, demo_patient, demo_patient_two, demo_staff]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [data]
+
+  minio:
+    container_name: hd-devops-minio
+    image: ${HD_IMAGE_PREFIX:-hd-devops}-minio:${HD_IMAGE_TAG:-1.0.0}
+    build:
+      context: ./docker
+      target: minio
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    command: ["server", "/data", "--address", ":9000", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER_FILE: /run/secrets/minio_root_user
+      MINIO_ROOT_PASSWORD_FILE: /run/secrets/minio_root_password
+      MINIO_BROWSER: "off"
+    secrets: [minio_root_user, minio_root_password]
+    volumes: [minio:/data]
+    networks: [integrations]
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/busybox", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9000/minio/health/ready"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  minio-init:
+    container_name: hd-devops-minio-init
+    image: ${HD_IMAGE_PREFIX:-hd-devops}-minio-init:${HD_IMAGE_TAG:-1.0.0}
+    build:
+      context: ./docker
+      target: minio-init
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    secrets: [minio_root_user, minio_root_password, s3_user, s3_password]
+    tmpfs: ["/tmp:mode=1777"]
+    depends_on:
+      minio:
+        condition: service_healthy
+    networks: [integrations]
+
+  fhir:
+    container_name: hd-devops-fhir
+    image: ${HD_IMAGE_PREFIX:-hd-devops}-fhir:${HD_IMAGE_TAG:-1.0.0}
+    build:
+      context: ./docker
+      target: fhir
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:h2:file:/data/fhir"
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.h2.Driver
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx768m"
+    volumes: [fhir:/data]
+    networks: [integrations]
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/busybox", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/fhir/metadata"]
+      interval: 10s
+      timeout: 8s
+      start_period: 45s
+      retries: 24
+
+  ai:
+    container_name: hd-devops-ai
+    image: ${HD_IMAGE_PREFIX:-hd-devops}-ai:${HD_IMAGE_TAG:-1.0.0}
+    build: ./src/backend/ai-service
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    environment:
+      APP_VERSION: "${HD_APP_VERSION:-1.0.0}"
+      OLLAMA_BASE_URL: http://127.0.0.1:11434
+    networks: [integrations]
+
+  backend:
+    container_name: hd-devops-backend
+    image: ${HD_IMAGE_PREFIX:-hd-devops}-backend:${HD_IMAGE_TAG:-1.0.0}
+    build:
+      context: ./src/backend
+      target: backend
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    environment:
+      APP_VERSION: "${HD_APP_VERSION:-1.0.0}"
+      AI_SERVICE_URL: http://hd-devops-ai:8000
+      HAPI_FHIR_BASE_URL: http://hd-devops-fhir:8080/fhir
+      S3_ENDPOINT: http://hd-devops-minio:9000
+      S3_REGION: us-east-1
+      S3_BUCKET_NAME: hd-devops-docs
+      S3_USE_SSL: "false"
+      FRONTEND_URL: "http://localhost:${HD_WEB_PORT:-4001}"
+      CORS_ALLOWED_ORIGINS: "http://localhost:${HD_WEB_PORT:-4001},http://localhost:${HD_ADMIN_PORT:-4002},http://localhost:${HD_MOBILE_WEB_PORT:-4003},http://127.0.0.1:${HD_WEB_PORT:-4001},http://127.0.0.1:${HD_ADMIN_PORT:-4002},http://127.0.0.1:${HD_MOBILE_WEB_PORT:-4003}"
+    secrets: [pg_app, jwt_access, jwt_refresh, cnic_hmac, cnic_key, s3_user, s3_password, payment_webhook]
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+      ai:
+        condition: service_healthy
+      fhir:
+        condition: service_healthy
+    networks: [edge, data, integrations]
+
+  web:
+    container_name: hd-devops-web
+    image: ${HD_IMAGE_PREFIX:-hd-devops}-web:${HD_IMAGE_TAG:-1.0.0}
+    build:
+      context: ./src/web
+      args:
+        NEXT_PUBLIC_API_BASE_URL: "http://localhost:${HD_BACKEND_PORT:-4000}"
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    environment:
+      INTERNAL_API_BASE_URL: http://hd-devops-backend:3000
+      WEB_PUBLIC_ORIGIN: "http://localhost:${HD_WEB_PORT:-4001}"
+    secrets: [jwt_access]
+    command: ["sh", "-ec", "export JWT_ACCESS_SECRET=\"$$(cat /run/secrets/jwt_access)\"; exec node server.js"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [edge]
+
+  admin:
+    container_name: hd-devops-admin
+    image: ${HD_IMAGE_PREFIX:-hd-devops}-admin:${HD_IMAGE_TAG:-1.0.0}
+    build:
+      context: ./src/admin
+      args:
+        NEXT_PUBLIC_API_BASE_URL: "http://localhost:${HD_BACKEND_PORT:-4000}/v1"
+        NEXT_PUBLIC_API_URL: "http://localhost:${HD_BACKEND_PORT:-4000}/v1"
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    environment:
+      INTERNAL_API_BASE_URL: http://hd-devops-backend:3000/v1
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [edge]
+
+  mobile-web:
+    container_name: hd-devops-mobile-web
+    image: ${HD_IMAGE_PREFIX:-hd-devops}-mobile-web:${HD_IMAGE_TAG:-1.0.0}
+    build: ./src/mobile
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [edge]
+
+  gateway:
+    container_name: hd-devops-gateway
+    image: ${HD_IMAGE_PREFIX:-hd-devops}-gateway:${HD_IMAGE_TAG:-1.0.0}
+    build:
+      context: ./docker
+      target: gateway
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    ports:
+      - "127.0.0.1:${HD_BACKEND_PORT:-4000}:8080"
+      # The imported Flutter dev client permits cleartext only at localhost:3000.
+      - "127.0.0.1:3000:8080"
+      - "127.0.0.1:${HD_WEB_PORT:-4001}:8081"
+      - "127.0.0.1:${HD_ADMIN_PORT:-4002}:8082"
+      - "127.0.0.1:${HD_MOBILE_WEB_PORT:-4003}:8083"
+    depends_on:
+      backend:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+      admin:
+        condition: service_healthy
+      mobile-web:
+        condition: service_healthy
+    networks: [ingress, edge]
+
+networks:
+  ingress:
+  edge:
+    internal: true
+  data:
+    internal: true
+  integrations:
+    internal: true
+
+volumes:
+  postgres:
+  minio:
+  fhir:
+
+secrets:
+  pg_owner:
+    file: ./.env.secrets/pg_owner
+  pg_migrate:
+    file: ./.env.secrets/pg_migrate
+  pg_app:
+    file: ./.env.secrets/pg_app
+  jwt_access:
+    file: ./.env.secrets/jwt_access
+  jwt_refresh:
+    file: ./.env.secrets/jwt_refresh
+  cnic_hmac:
+    file: ./.env.secrets/cnic_hmac
+  cnic_key:
+    file: ./.env.secrets/cnic_key
+  minio_root_user:
+    file: ./.env.secrets/minio_root_user
+  minio_root_password:
+    file: ./.env.secrets/minio_root_password
+  s3_user:
+    file: ./.env.secrets/s3_user
+  s3_password:
+    file: ./.env.secrets/s3_password
+  payment_webhook:
+    file: ./.env.secrets/payment_webhook
+  demo_admin:
+    file: ./.env.secrets/demo_admin
+  demo_patient:
+    file: ./.env.secrets/demo_patient
+  demo_patient_two:
+    file: ./.env.secrets/demo_patient_two
+  demo_staff:
+    file: ./.env.secrets/demo_staff

@@ -1,0 +1,91 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: hd-devops-fhir
+  labels:
+    app.kubernetes.io/part-of: hd-devops
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: hd-devops-fhir
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: hd-devops-fhir
+  labels:
+    app.kubernetes.io/part-of: hd-devops
+spec:
+  serviceName: hd-devops-fhir
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hd-devops-fhir
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: hd-devops
+        app.kubernetes.io/name: hd-devops-fhir
+    spec:
+      serviceAccountName: hd-devops-app
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: fhir
+          image: "{{ .Values.images.fhir.repository }}:{{ .Values.images.fhir.tag }}"
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - { name: SPRING_DATASOURCE_URL, value: "jdbc:h2:file:/data/fhir" }
+            - { name: SPRING_DATASOURCE_DRIVER_CLASS_NAME, value: "org.h2.Driver" }
+            - { name: SPRING_JPA_HIBERNATE_DDL_AUTO, value: "update" }
+            - { name: JAVA_TOOL_OPTIONS, value: "-Xms128m -Xmx768m" }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: tmp, mountPath: /tmp }
+          startupProbe:
+            httpGet: { path: /fhir/metadata, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 8
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: { path: /fhir/metadata, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 8
+          livenessProbe:
+            httpGet: { path: /fhir/metadata, port: http }
+            periodSeconds: 15
+            timeoutSeconds: 8
+          resources:
+            {{- toYaml .Values.resources.fhir | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+      volumes:
+        - name: tmp
+          emptyDir: { medium: Memory, sizeLimit: 256Mi }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        annotations:
+          helm.sh/resource-policy: keep
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- if .Values.storageClassName }}
+        storageClassName: {{ .Values.storageClassName | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.persistence.fhir }}

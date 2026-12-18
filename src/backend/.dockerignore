@@ -19,6 +19,7 @@ docs/*
 !docs/03-api/
 docs/03-api/*
 !docs/03-api/error-codes.json
+!docs/03-api/ERROR_CATALOGUE.md
 nginx
 README.md
 CONTRIBUTING.md

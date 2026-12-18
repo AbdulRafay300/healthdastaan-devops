@@ -1,38 +1,38 @@
-FROM python:3.12-slim-trixie AS runtime
+FROM python:3.12-alpine3.23@sha256:545c16f72456e1861ce634f615cb3ec858099c4e989a441f9b1a9345d3361752 AS base
 
-# Refresh the affected Debian runtime packages before installing Python dependencies.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends --only-upgrade \
-        libc-bin libc6 libssl3t64 openssl openssl-provider-legacy libzstd1 \
-    && rm -rf /var/lib/apt/lists/*
+# Apply current Alpine security updates in the shared base for build and runtime.
+RUN apk upgrade --no-cache
 
-# Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:${PATH}" \
     PORT=8000
 
 WORKDIR /app
 
-# Install dependencies
+FROM base AS dependencies
 COPY requirements.txt pyproject.toml ./
-RUN pip install --no-cache-dir -r requirements.txt
+RUN python -m venv /opt/venv \
+    && /opt/venv/bin/python -m pip install --no-cache-dir -r requirements.txt \
+    && /opt/venv/bin/python -m pip check
 
-# Create non-root user
-RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
-
-# Copy application source code and tests
+FROM dependencies AS test
+COPY requirements-test.txt ./
+RUN python -m pip install --no-cache-dir -r requirements-test.txt && python -m pip check
 COPY app/ ./app/
 COPY tests/ ./tests/
 COPY ruff.toml ./
+# CI can run lint and tests in this target with its test dependencies.
 
-# Set ownership to non-root user
-RUN chown -R appuser:appgroup /app
-
-USER appuser
-
+FROM base AS runtime
+RUN addgroup --system --gid 10001 appgroup \
+    && adduser --system --uid 10001 --ingroup appgroup appuser
+COPY --from=dependencies /opt/venv /opt/venv
+COPY app/ ./app/
+USER 10001:10001
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" || exit 1
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)" || exit 1
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

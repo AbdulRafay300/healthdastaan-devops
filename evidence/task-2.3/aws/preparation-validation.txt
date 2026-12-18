@@ -1,0 +1,146 @@
+HealthDastaan Task 2.3 AWS preparation validation
+Timestamp: 2026-12-18 05:15 UTC
+Scope: repository-local static checks only; not AWS deployment evidence.
+
+PASS  helm lint charts/healthdastaan --values charts/healthdastaan/values-k3s.yaml
+      Helm 4.3.3: 1 chart linted, 0 failed. Informational icon recommendation only.
+PASS  helm template ... values-k3s.yaml with synthetic example.org hosts,
+      HTTPS enabled and a synthetic full-length image SHA tag.
+PASS  full HTTPS K3s render includes the Traefik-only cert-manager HTTP-01
+      solver allowance on TCP 8089.
+PASS  rendered local origin remains http://localhost:8088; AWS profile origins
+      render as HTTPS hostnames without development ports.
+PASS  bash -n on scripts/aws/preflight-k3s.sh, provision-k3s.sh,
+      deploy-k3s.sh and verify-k3s.sh.
+PASS  bash -n on the extracted CloudFormation user-data shell block.
+PASS  PowerShell 5.1 parser validation of scripts/aws/Publish-Images-GHCR.ps1.
+PASS  JSON syntax parse of all three IAM policy/trust drafts.
+PASS  updated AWS verification-script Bash syntax after HTTP-to-HTTPS checks.
+PASS  git diff --check.
+
+NOT RUN from this workstation  AWS CloudFormation validation, IAM simulation,
+         AZ/AMI/quota calls or billing/credit inspection. These use CloudShell
+         and account-specific permissions. Local expired AWS auth was not retried.
+NOT RUN  Docker builds, image publication, AWS provisioning, Kubernetes
+         deployment, public URL/authentication checks or storage/persistence
+         recovery. No AWS resources were created and no GHCR images were pushed.
+NOT CAPTURED  AWS screenshots; there are no live nodes, workloads, services,
+              ingress or PVCs to document yet.
+
+All chart render inputs were synthetic. This log contains no account IDs,
+domains, credentials, secret values, kubeconfig data or environment files.
+
+Additional preparation verification (2026-12-18 05:26 UTC; repository-local only):
+PASS  helm lint after the single SAN certificate change: 1 chart, 0 failures (icon recommendation only).
+PASS  K3s helm template: one Certificate with all three synthetic sslip.io hosts and the shared TLS Secret referenced by all three Ingresses.
+PASS  local Kind helm template: no TLS Certificate rendered.
+PASS  IAM policy/trust draft JSON parse and git diff --check.
+PASS  Bash syntax re-parse after provisioning gate changes using installed Git Bash.
+PASS  Operator IAM draft reviewed locally: named-stack read/creation only; no stack update, deletion, or termination-protection change permissions.
+
+PASS (owner-reported CloudShell, date not supplied) Singapore / m7i-flex.large / Ubuntu AMI resolved / 5-vCPU quota / zero running or pending instances at query / $115.02 credits.
+PASS (owner-reported) narrowly scoped HDDevOpsAmiReadOnly permission added. CRLF-to-LF issue reported; .gitattributes now enforces LF on *.sh and *.bash.
+NOT RUN by workstation: IAM Access Analyzer, IAM simulation/attachment, CloudFormation validate/create, image publication, or workload deployment. No AWS resource changes made here.
+
+Additional IAM draft review (2026-12-18; repository-local only):
+PASS  operator CloudFormation CreateStack includes Null=false for
+      cloudformation:ResourceTypes and retains the approved resource-type list.
+PASS  EC2 RunInstances permissions are split across image, instance,
+      launch-template, key-pair, subnet, security-group, network-interface,
+      volume, and snapshot resources with template-aligned constraints.
+PASS  SSM sessions require MFA, the hd-devops instance tag, the exact
+      AWS-StartPortForwardingSession document, and SessionDocumentAccessCheck.
+PASS  CloudFormation rollback remains project-tagged; no volume delete,
+      stack delete/update, or termination-protection permission was introduced.
+PASS  docs/aws-k3s.md includes revised CloudShell validation/simulation and
+      named-policy attachment commands. See README.md for scope and limits.
+NOT RUN  revised-policy Access Analyzer, AWS IAM simulations, policy attachment,
+         provisioning, GHCR publication, or any AWS API calls.
+
+IAM review package preparation (2026-12-18; repository-local):
+PASS  PowerShell 5.1 Compress-Archive produced evidence/task-2.3/aws/
+      hd-devops-iam-review.zip (17,662 bytes; SHA-256
+      712723DD169F59CE727747F60F20E285DBAEC76B0784CF8C223B99AD14D85F2A).
+PASS  archive contains only the operator, execution, and trust JSON policies
+      plus docs/aws-k3s.md validation/upload instructions.
+PASS  archive entries inspected; no generated secrets or environment files.
+NOT RUN  CloudShell upload, AWS Access Analyzer, IAM simulation/attachment,
+         image build/publication, or AWS provisioning.
+
+CloudFormation template correction (2026-12-18; local validation):
+PASS  Quoted the comma-containing security-group egress description to avoid
+      null entries in the YAML flow mapping.
+PASS  Corrected LaunchTemplate resource TagSpecifications nesting and removed
+      unnecessary Fn::Sub around shell user data (avoids HELM_VERSION parsing).
+PASS  cfn-lint 1.64.0 aws/k3s/stack.yaml: zero findings across full template.
+PASS  git diff --check.
+SHA256  aws/k3s/stack.yaml
+       59144882296AA8ACBA1AB6A8EF335ACE8AAD9E49A590FC82208AC1FBD45A083E
+REPORTED CloudFormation ValidateTemplate failure received from owner; stack was
+         independently absent per owner-reported DescribeStacks result. No AWS
+         API call or resource creation performed by this workstation.
+
+CloudFormation IAM capability/resource-type correction (2026-12-18):
+REPORTED Owner: ValidateTemplate passed for commit 20adb64; stack creation then
+         required CAPABILITY_NAMED_IAM, incompatible with the restricted
+         ResourceTypes path while the template contained IAM resources.
+PASS  Removed IAM Role/InstanceProfile resources; template references the
+      administrator-created hd-devops-k3s-node-profile by fixed name.
+PASS  Added EC2-only node-role trust draft and admin-only role/profile setup
+      commands attaching AmazonSSMManagedInstanceCore.
+PASS  Removed node IAM create/attach/read/delete permissions from the execution
+      policy; retained only exact EC2-service PassRole for the node role.
+PASS  Removed IAM resource types from the strict operator allowlist and
+      CAPABILITY_NAMED_IAM from the provisioning command. Null:false, MFA and
+      the named CloudFormation PassRole restrictions remain.
+PASS  cfn-lint 1.64.0 full template: zero findings.
+PASS  bash -n scripts/aws/provision-k3s.sh.
+PASS  Targeted IAM policy JSON, EC2-only ResourceTypes, MFA, and scoped
+      execution-role PassRole assertions.
+NOT RUN  IAM/CloudFormation APIs, IAM simulations, attachment, provisioning,
+         builds, or public service checks.
+
+CloudFormation IAM capability/resource-type resolution (2026-12-18; local):
+REPORTED Owner: ValidateTemplate passed for commit 20adb64; CreateStack then
+         required CAPABILITY_NAMED_IAM while using the strict ResourceTypes list.
+PASS  Removed stack IAM Role/InstanceProfile; LaunchTemplate references the
+      existing hd-devops-k3s-node-profile by fixed name.
+PASS  Added EC2-only node trust draft and administrator-only role/profile
+      commands using only AmazonSSMManagedInstanceCore.
+PASS  Removed execution-role IAM create/attach/read/delete permissions;
+      retained exact iam:PassRole to the node role for ec2.amazonaws.com.
+PASS  Removed IAM types from the Null:false operator allowlist and removed
+      CAPABILITY_NAMED_IAM from provisioning arguments. MFA remains enforced.
+PASS  cfn-lint 1.64.0 full template (zero findings); bash -n provisioning
+      script; JSON parsing and exact template/script/policy resource-type
+      equality; targeted MFA and PassRole policy assertions; git diff --check.
+NOT RUN  AWS role/profile creation, IAM or CloudFormation API/simulations,
+         deployment, image builds, or unrelated verification.
+
+CloudFormation profile separation review bundle (2026-12-18; local):
+PASS  PowerShell Compress-Archive produced
+      evidence/task-2.3/aws/hd-devops-cfn-profile-separation.zip (23,379 bytes).
+PASS  Archive contains only stack.yaml, provision-k3s.sh, the four IAM policy/
+      trust JSON files, and docs/aws-k3s.md; no generated credential files.
+SHA256  2AD4B4C03F672FF80F4E3A3B60D2EA1E979C9ACF077078538F56DB0200C43968
+PASS  Reused cfn-lint and targeted policy-check results recorded above; no AWS,
+      IAM simulation, policy update, role/profile creation, or EC2 action run.
+
+Owner-reported live AWS deployment and SSH recovery update (2026-12-18; supplied, not independently queried here):
+PASS (reported) CloudFormation hd-devops-k3s UPDATE_COMPLETE; Ubuntu 24.04.5 LTS;
+     K3s v1.34.11+k3s1 node Ready; system workloads healthy; Helm v4.3.3.
+PASS (reported) SSM port-forward tunnel verified; SSH recovery completed;
+     old public key retired; password authentication and root SSH login disabled.
+PASS (reported) Historical cloud-init error investigated; final SSH config
+     validation and reload succeeded. Recovery key location is CloudShell
+     $HOME/.ssh/hd-devops-k3s-cloudshell (private) and .pub (public); no key
+     contents recorded or copied here.
+NOT ASSERTED  Public app endpoint, application auth/data persistence, rollback,
+              or screenshots; system readiness does not establish these checks.
+NOT RUN here  AWS API, IAM simulations, provisioning, image build or deployment.
+
+Local synchronization validation (2026-12-18):
+PASS  cfn-lint 1.64.0 full current aws/k3s/stack.yaml: zero findings; ran from isolated temporary virtual environment.
+PASS  Bash syntax: scripts/aws/provision-k3s.sh and extracted CloudFormation UserData.
+PASS  IAM policy JSON parse and targeted AMI/tag/rollback/MFA/SSM/template checks.
+PASS  git diff --check.

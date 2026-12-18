@@ -1,0 +1,71 @@
+# Future single-node AWS K3s profile. Bind the required domain and immutable image tag at deployment.
+imagePullPolicy: IfNotPresent
+imagePullSecrets:
+  - name: hd-devops-ghcr
+storageClassName: local-path
+ingress:
+  enabled: true
+  className: traefik
+  controllerNamespace: kube-system
+  scheme: https
+  externalPort: ""
+  host: CHANGE_ME_IP.sslip.io
+  adminHost: admin.CHANGE_ME_IP.sslip.io
+  mobileHost: mobile.CHANGE_ME_IP.sslip.io
+  tlsEnabled: true
+  certificateIssuer: letsencrypt-prod
+  tlsSecretName: hd-devops-public-tls
+replicas:
+  backend: 2
+  ai: 2
+  web: 2
+  admin: 2
+  mobile: 2
+resources:
+  backend:
+    requests: { cpu: 100m, memory: 384Mi }
+    limits: { cpu: "1", memory: 640Mi }
+  ai:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 160Mi }
+  web:
+    requests: { cpu: 75m, memory: 192Mi }
+    limits: { cpu: 500m, memory: 384Mi }
+  admin:
+    requests: { cpu: 75m, memory: 192Mi }
+    limits: { cpu: 500m, memory: 384Mi }
+  mobile:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 112Mi }
+  postgres:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 768Mi }
+  minio:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 384Mi }
+  fhir:
+    requests: { cpu: 125m, memory: 512Mi }
+    limits: { cpu: "1", memory: 1280Mi }
+  migrateWait:
+    requests: { cpu: 25m, memory: 32Mi }
+    limits: { cpu: 100m, memory: 64Mi }
+  migrate:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: 500m, memory: 768Mi }
+  minioInitWait:
+    requests: { cpu: 25m, memory: 32Mi }
+    limits: { cpu: 100m, memory: 64Mi }
+  minioInit:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { cpu: 200m, memory: 256Mi }
+images:
+  backend: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-backend, tag: "sha-replace-with-full-sha" }
+  ai: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-ai, tag: "sha-replace-with-full-sha" }
+  web: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-web, tag: "sha-replace-with-full-sha" }
+  admin: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-admin, tag: "sha-replace-with-full-sha" }
+  mobile: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-mobile-web, tag: "sha-replace-with-full-sha" }
+  postgres: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-postgres, tag: "sha-replace-with-full-sha" }
+  migrate: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-db-migrate, tag: "sha-replace-with-full-sha" }
+  minio: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-minio, tag: "sha-replace-with-full-sha" }
+  minioInit: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-minio-init, tag: "sha-replace-with-full-sha" }
+  fhir: { repository: ghcr.io/abdulrafay300/healthdastaan-devops-fhir, tag: "sha-replace-with-full-sha" }

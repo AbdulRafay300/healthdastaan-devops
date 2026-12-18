@@ -1,0 +1,28 @@
+# Local database only. The app runtime must use a separate restricted database role.
+name: hd-phase2
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: hd_phase2
+      POSTGRES_USER: hd_bootstrap
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_owner
+    secrets:
+      - pg_owner
+    volumes:
+      - phase2_pgdata:/var/lib/postgresql/data
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "hd_bootstrap", "-d", "hd_phase2"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+secrets:
+  pg_owner:
+    file: ./.env.pg-owner
+networks:
+  data:
+    internal: true
+volumes:
+  phase2_pgdata:

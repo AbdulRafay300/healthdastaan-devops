@@ -12,18 +12,47 @@ describe('validateEnv', () => {
   };
 
   it('rejects wildcard CORS and fails production validation when a required key is missing', () => {
-    expect(() => validateEnv({ ...baseValidEnv, CORS_ALLOWED_ORIGINS: '*' })).toThrow(/CORS_ALLOWED_ORIGINS/);
-    for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'CNIC_HMAC_SECRET', 'CNIC_ENCRYPTION_KEY']) {
-      expect(() => validateEnv({ ...baseValidEnv, NODE_ENV: 'production', DATABASE_URL_APP: 'synthetic', [key]: undefined }))
-        .toThrow(new RegExp(key));
+    expect(() => validateEnv({ ...baseValidEnv, CORS_ALLOWED_ORIGINS: '*' })).toThrow(
+      /CORS_ALLOWED_ORIGINS/,
+    );
+    for (const key of [
+      'JWT_ACCESS_SECRET',
+      'JWT_REFRESH_SECRET',
+      'CNIC_HMAC_SECRET',
+      'CNIC_ENCRYPTION_KEY',
+    ]) {
+      expect(() =>
+        validateEnv({
+          ...baseValidEnv,
+          NODE_ENV: 'production',
+          DATABASE_URL_APP: 'synthetic',
+          [key]: undefined,
+        }),
+      ).toThrow(new RegExp(key));
     }
   });
 
   it('defaults test payments to mock and rejects unsupported providers and invalid settings', () => {
-    expect(validateEnv(baseValidEnv)).toMatchObject({ PAYMENT_PROVIDER: 'mock', PAYMENT_HOLD_MINUTES: 10 });
-    expect(() => validateEnv({ ...baseValidEnv, PAYMENT_PROVIDER: 'live' })).toThrow(/PAYMENT_PROVIDER/);
-    expect(() => validateEnv({ ...baseValidEnv, PAYMENT_HOLD_MINUTES: '0' })).toThrow(/PAYMENT_HOLD_MINUTES/);
-    expect(() => validateEnv({ ...baseValidEnv, PAYMENT_WEBHOOK_SECRET: 'short' })).toThrow(/PAYMENT_WEBHOOK_SECRET/);
+    expect(validateEnv(baseValidEnv)).toMatchObject({
+      PAYMENT_PROVIDER: 'mock',
+      PAYMENT_HOLD_MINUTES: 10,
+    });
+    expect(() => validateEnv({ ...baseValidEnv, PAYMENT_PROVIDER: 'live' })).toThrow(
+      /PAYMENT_PROVIDER/,
+    );
+    expect(() => validateEnv({ ...baseValidEnv, PAYMENT_HOLD_MINUTES: '0' })).toThrow(
+      /PAYMENT_HOLD_MINUTES/,
+    );
+    expect(() => validateEnv({ ...baseValidEnv, PAYMENT_WEBHOOK_SECRET: 'short' })).toThrow(
+      /PAYMENT_WEBHOOK_SECRET/,
+    );
+  });
+
+  it('defaults the private metrics listener port and rejects privileged or invalid ports', () => {
+    expect(validateEnv(baseValidEnv).METRICS_PORT).toBe(9464);
+    expect(validateEnv({ ...baseValidEnv, METRICS_PORT: '9564' }).METRICS_PORT).toBe(9564);
+    expect(() => validateEnv({ ...baseValidEnv, METRICS_PORT: '80' })).toThrow(/METRICS_PORT/);
+    expect(() => validateEnv({ ...baseValidEnv, METRICS_PORT: '70000' })).toThrow(/METRICS_PORT/);
   });
 
   it('defaults OTP_CONSOLE_ENABLED to "false" and allows empty OTP_CONSOLE_UNTIL', () => {
@@ -37,14 +66,15 @@ describe('validateEnv', () => {
   });
 
   it('accepts a non-negative whole record edit window and rejects fractional or negative values', () => {
-    expect(validateEnv({ ...baseValidEnv, RECORD_EDIT_WINDOW_HOURS: '12' }).RECORD_EDIT_WINDOW_HOURS)
-      .toBe(12);
-    expect(() =>
-      validateEnv({ ...baseValidEnv, RECORD_EDIT_WINDOW_HOURS: '-1' }),
-    ).toThrow(/RECORD_EDIT_WINDOW_HOURS/);
-    expect(() =>
-      validateEnv({ ...baseValidEnv, RECORD_EDIT_WINDOW_HOURS: '1.5' }),
-    ).toThrow(/RECORD_EDIT_WINDOW_HOURS/);
+    expect(
+      validateEnv({ ...baseValidEnv, RECORD_EDIT_WINDOW_HOURS: '12' }).RECORD_EDIT_WINDOW_HOURS,
+    ).toBe(12);
+    expect(() => validateEnv({ ...baseValidEnv, RECORD_EDIT_WINDOW_HOURS: '-1' })).toThrow(
+      /RECORD_EDIT_WINDOW_HOURS/,
+    );
+    expect(() => validateEnv({ ...baseValidEnv, RECORD_EDIT_WINDOW_HOURS: '1.5' })).toThrow(
+      /RECORD_EDIT_WINDOW_HOURS/,
+    );
   });
 
   it('accepts OTP_CONSOLE_ENABLED="true", valid ISO date OTP_CONSOLE_UNTIL, and optional SMS settings', () => {
@@ -63,16 +93,16 @@ describe('validateEnv', () => {
   });
 
   it('rejects invalid OTP_CONSOLE_ENABLED and invalid calendar dates in OTP_CONSOLE_UNTIL', () => {
-    expect(() =>
-      validateEnv({ ...baseValidEnv, OTP_CONSOLE_ENABLED: 'yes' }),
-    ).toThrow(/OTP_CONSOLE_ENABLED/);
+    expect(() => validateEnv({ ...baseValidEnv, OTP_CONSOLE_ENABLED: 'yes' })).toThrow(
+      /OTP_CONSOLE_ENABLED/,
+    );
 
-    expect(() =>
-      validateEnv({ ...baseValidEnv, OTP_CONSOLE_UNTIL: '2026-02-30' }),
-    ).toThrow(/OTP_CONSOLE_UNTIL/);
+    expect(() => validateEnv({ ...baseValidEnv, OTP_CONSOLE_UNTIL: '2026-02-30' })).toThrow(
+      /OTP_CONSOLE_UNTIL/,
+    );
 
-    expect(() =>
-      validateEnv({ ...baseValidEnv, OTP_CONSOLE_UNTIL: 'not-a-date' }),
-    ).toThrow(/OTP_CONSOLE_UNTIL/);
+    expect(() => validateEnv({ ...baseValidEnv, OTP_CONSOLE_UNTIL: 'not-a-date' })).toThrow(
+      /OTP_CONSOLE_UNTIL/,
+    );
   });
 });

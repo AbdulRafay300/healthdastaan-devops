@@ -1,6 +1,6 @@
 # HealthDastaan Documentation Hub
 
-> **Status:** Current · **Last updated:** 2026-12-15 · **Owner:** Abdul Rafay · **Source of truth for:** Master index and lookup guide for all HealthDastaan documentation across backend and clients
+> **Status:** Current · **Last updated:** 2026-12-19 · **Owner:** Abdul Rafay · **Source of truth for:** Master index and lookup guide for all HealthDastaan documentation across backend and clients
 
 `healthdastaanbackend/docs/` is the **single documentation hub** for the HealthDastaan platform. Client repositories (`healthdastaanweb`, `healthdastaanadmin`, `healthdastaanmobileapp`) maintain concise repository-specific architecture, design-implementation, decision, and deployment docs and link back here for requirements, standards, API contracts, data dictionary, and quality tracking.
 
@@ -47,7 +47,7 @@
 | [CLAUDE.md](../CLAUDE.md) | Directs Claude agents to read and follow `AGENTS.md` | Current | 2026-12-09 |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Layering boundaries, DB/CNIC crypto rules, Git & testing workflow | Current | 2026-12-05 |
 | [GEMINI.md](../GEMINI.md) | Gemini agent pointer enforcing `AGENTS.md` | Current | 2026-12-03 |
-| [CHANGELOG.md](../CHANGELOG.md) | Chronological Keep-a-Changelog record of backend changes | Current | 2026-12-15 |
+| [CHANGELOG.md](../CHANGELOG.md) | Chronological Keep-a-Changelog record of backend changes | Current | 2026-12-19 |
 | [DOCS_RESTRUCTURE_PLAN.md](DOCS_RESTRUCTURE_PLAN.md) | D1 inventory, duplicate audit, target map, and wrong-facts ledger | Current | 2026-12-05 |
 
 ### `00-project/` — Project Overview, Roadmap & Glossary
@@ -120,6 +120,7 @@
 | [05-quality/reports/B6_CLOSURE_2026-12-12.md](05-quality/reports/B6_CLOSURE_2026-12-12.md) | Targeted B6 regression and migration package verification | Partial verification | 2026-12-12 |
 | [05-quality/reports/B6_LEGACY_PREFLIGHT.sql](05-quality/reports/B6_LEGACY_PREFLIGHT.sql) | Read-only legacy data and role checks for the B6 migration | Approval required | 2026-12-12 |
 | [05-quality/reports/TEST_REPORT_2026-12-12.md](05-quality/reports/TEST_REPORT_2026-12-12.md) | B4 local verification results | Current | 2026-12-12 |
+| [05-quality/reports/TEST_REPORT_2026-12-19.md](05-quality/reports/TEST_REPORT_2026-12-19.md) | DevOps-only private metrics and local Kind monitoring verification | Current | 2026-12-19 |
 | [05-quality/DEFECTS.md](05-quality/DEFECTS.md) | Team decisions and open/closed defects, including CR-02, U1, and Tasks 1–7 walkthrough FYP-II dispositions | Current | 2026-12-15 |
 | [05-quality/REFINEMENT_PLAN_2026-12-18.md](05-quality/REFINEMENT_PLAN_2026-12-18.md) | Refinement fix priorities, effort, and checked U1 dispositions | Current | 2026-12-14 |
 | [05-quality/reports/UX_HEURISTIC_REVIEW_2026-12-15.md](05-quality/reports/UX_HEURISTIC_REVIEW_2026-12-15.md) | U1 cross-client WCAG 2.2 AA contrast audit, Nielsen 10-heuristic review, consistency ledger, and BEFORE/AFTER screenshots | Current | 2026-12-14 |
@@ -145,8 +146,8 @@
 
 | Document | Purpose | Status | Last Updated |
 |---|---|---|---|
-| [06-operations/DEPLOYMENT.md](06-operations/DEPLOYMENT.md) | CI/CD workflows, Docker builds and Trivy container scans, Neon deploy, pre-release gates | Current | 2026-12-13 |
-| [06-operations/ENVIRONMENTS.md](06-operations/ENVIRONMENTS.md) | Environment variable reference from `.env.example` & `env.validation.ts` | Current | 2026-12-12 |
+| [06-operations/DEPLOYMENT.md](06-operations/DEPLOYMENT.md) | CI/CD workflows, Docker builds and Trivy container scans, Neon deploy, pre-release gates | Current | 2026-12-19 |
+| [06-operations/ENVIRONMENTS.md](06-operations/ENVIRONMENTS.md) | Environment variable reference from `.env.example` & `env.validation.ts` | Current | 2026-12-19 |
 | [06-operations/GIT_GOVERNANCE.md](06-operations/GIT_GOVERNANCE.md) | Commit authorship policy, Git hook setup, Commit Policy workflow and repository ruleset steps | Current | 2026-12-13 |
 | [06-operations/RUNBOOK.md](06-operations/RUNBOOK.md) | `create_app_role.sql` `NOBYPASSRLS` setup, Prisma migrate/seed, Super Admin MFA enrollment, production RLS startup gate | Current | 2026-12-06 |
 

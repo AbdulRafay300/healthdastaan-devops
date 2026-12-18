@@ -1,6 +1,10 @@
-> Status: Current | Last updated: 2026-12-15
+> Status: Current | Last updated: 2026-12-18
 
 # Web changelog
+
+## 2026-12-18
+
+- Added the localized public footer release-version indicator, initially `App Version: v1.0.0`, with a focused rendering test.
 
 ## 2026-12-15
 

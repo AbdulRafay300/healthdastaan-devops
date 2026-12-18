@@ -1,6 +1,6 @@
 # Deployment & CI/CD Pipelines
 
-> **Status:** Current · **Last updated:** 2026-12-13 · **Owner:** Abdul Rafay · **Source of truth for:** Production/staging topology, 10 GitHub Actions workflows, multi-stage Dockerfile, and pre-release gate status
+> **Status:** Current · **Last updated:** 2026-12-19 · **Owner:** Abdul Rafay · **Source of truth for:** Production/staging topology, 10 GitHub Actions workflows, multi-stage Dockerfile, and pre-release gate status
 
 > **Release Status Notice:** Environments currently operate on **synthetic data only**. Pre-release gates (`G3` Admin MFA / acceptance gate and `G5` release gate) are **not yet passed** — do not deploy for real patient data.
 
@@ -24,6 +24,7 @@ flowchart TD
 
 - **`healthdastaanweb`** (`healthdastaan.com`) and **`healthdastaanadmin`** (`admin.healthdastaan.com`) are independent Next.js BFF applications that call the backend server-to-server (`INTERNAL_API_BASE_URL`) and store session tokens only in `HttpOnly` cookies.
 - **`fhir.healthdastaan.com`** (HAPI FHIR R4) and **`ai-service:8000`** are accessible only via the backend.
+- The backend's optional Prometheus listener uses `METRICS_PORT=9464` on a separate socket. In the local DevOps Kind profile it is ClusterIP-only and a NetworkPolicy allows only the Prometheus workload to scrape it; never publish it via public Ingress or a host port.
 
 ---
 

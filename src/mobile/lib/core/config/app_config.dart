@@ -14,24 +14,22 @@ class AppConfig {
     const rawEnv = String.fromEnvironment('ENV_NAME', defaultValue: 'dev');
     final environment = AppEnvironment.fromString(rawEnv);
 
-    // Default base URL pointing to official production API gateway endpoint https://api.healthdastaan.com/v1
-    const defaultUrl = 'https://api.healthdastaan.com/v1';
-
     const rawBaseUrl = String.fromEnvironment('API_BASE_URL');
-    final configuredUrl = rawBaseUrl.trim();
-    if (configuredUrl.isEmpty && !environment.isProd) {
+    final apiBaseUrl = rawBaseUrl.trim();
+    if (apiBaseUrl.isEmpty) {
       throw StateError(
-        'API_BASE_URL is required for dev and staging. Pass it with --dart-define-from-file.',
+        'API_BASE_URL is required. Pass it with --dart-define-from-file.',
       );
     }
-    final apiBaseUrl = configuredUrl.isEmpty ? defaultUrl : configuredUrl;
 
     final uri = Uri.tryParse(apiBaseUrl);
+    // Port 8088 is the isolated Kind ingress used by this DevOps repository.
+    // Keep both HTTP exceptions restricted to a development loopback origin.
     final isDevLoopback =
         environment.isDev &&
         uri?.scheme == 'http' &&
         (uri?.host == '10.0.2.2' || uri?.host == 'localhost') &&
-        uri?.port == 3000;
+        (uri?.port == 3000 || uri?.port == 8088);
     if (uri == null ||
         uri.host.isEmpty ||
         uri.userInfo.isNotEmpty ||
@@ -39,7 +37,7 @@ class AppConfig {
         uri.hasFragment ||
         (uri.scheme != 'https' && !isDevLoopback)) {
       throw StateError(
-        'API_BASE_URL must use HTTPS or the dev loopback gateway on port 3000.',
+        'API_BASE_URL must use HTTPS or an approved dev loopback gateway.',
       );
     }
 

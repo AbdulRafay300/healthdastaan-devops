@@ -2,7 +2,7 @@
 
 ## Starting evidence
 
-The current public site was captured on 2026-12-19 at [`evidence/phase-4/before.png`](../evidence/phase-4/before.png). Browser automation received HTTP 200 from the owner-provided HTTPS homepage. The current public page does **not** display the new footer version label yet; that code exists only in the reviewed feature-branch changes. This screenshot is a genuine pre-deployment baseline, not evidence of a completed version-change exercise.
+Browser automation captured the public HTTPS homepage with HTTP 200 on 2026-12-19. The deployed page has no version footer. The v1.0.0 footer is in PR #3 and awaits independent review and deployment. [Existing public homepage capture](../evidence/phase-4/before.png)
 
 ## Required reviewed change
 

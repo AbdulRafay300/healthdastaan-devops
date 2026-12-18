@@ -21,15 +21,15 @@ for tool in kubectl helm; do command -v "$tool" >/dev/null || { echo "Missing re
 kubectl get namespace hd-devops >/dev/null
 helm status healthdastaan --namespace hd-devops >/dev/null
 
-helm upgrade --install healthdastaan "$ROOT/charts/healthdastaan" \
-  --namespace hd-devops --reuse-values --atomic --wait --wait-for-jobs --timeout 12m \
+# Keep the existing PostgreSQL image values until a separate data compatibility check.
+helm upgrade healthdastaan "$ROOT/charts/healthdastaan" \
+  --namespace hd-devops --reuse-values --rollback-on-failure --wait=watcher --wait-for-jobs --timeout 12m \
   --set-string "appVersion=${APP_VERSION}" \
   --set-string "images.backend.tag=${IMAGE_TAG}" \
   --set-string "images.ai.tag=${IMAGE_TAG}" \
   --set-string "images.web.tag=${IMAGE_TAG}" \
   --set-string "images.admin.tag=${IMAGE_TAG}" \
   --set-string "images.mobile.tag=${IMAGE_TAG}" \
-  --set-string "images.postgres.tag=${IMAGE_TAG}" \
   --set-string "images.migrate.tag=${IMAGE_TAG}" \
   --set-string "images.minio.tag=${IMAGE_TAG}" \
   --set-string "images.minioInit.tag=${IMAGE_TAG}" \

@@ -26,4 +26,4 @@ flowchart LR
   SSM --> K3s
 ```
 
-The diagram describes the intended workflow and current code wiring. CI, OIDC and monitoring are not yet live; see the [rubric tracker](phase-2-rubric-tracker.md) for actual executed evidence and blockers. The K3s host is a single node; two application replicas do not provide node-level high availability.
+The public ingress serves the existing single-node K3s evaluation application. The monitoring path is verified in the separate Kind cluster. GitHub Actions has run PR validation, and reviewed GHCR publication and OIDC/SSM deployment remain gated. Two replicas on a single K3s node can support a rolling update within that node. See the [rubric tracker](phase-2-rubric-tracker.md) and [screenshot index](../evidence/README.md) for execution evidence.

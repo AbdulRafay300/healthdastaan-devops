@@ -2,6 +2,8 @@
 
 DevOps Phase-2 MVP Project
 
+[Public repository](https://github.com/AbdulRafay300/healthdastaan-devops) · [Live evaluation site](https://13-229-235-189.sslip.io/) · [Architecture](docs/architecture-phase2.md) · [Screenshot index](evidence/README.md) · [Grafana dashboard JSON](monitoring/prometheus/dashboard.json)
+
 ## Application Components
 
 - Backend - NestJS, PostgreSQL and Python AI service
@@ -44,7 +46,7 @@ See the [Phase-2 observability guide](docs/monitoring.md) for the verified priva
 
 ## Security and release status
 
-PR #3's latest image-validation run completed the application checks but correctly blocked on HIGH/CRITICAL findings. Per-image Trivy JSON reports are retained as workflow artifacts; the sanitized inventory and local remediation evidence are in [the Trivy remediation record](evidence/security/trivy-remediation.md). Rebuilt images still require a fresh CI scan before the security gate can pass. AI inference remains HTTP 501, complete admin MFA verification is pending, and Task 2.2 recorded seven moderate dependency advisories.
+PR #3 run 50403739716 passed three application check jobs and nine image scans. The PostgreSQL and FHIR replacements both passed local smoke tests and Trivy with zero HIGH or CRITICAL findings. Reviewed delivery still depends on the branch-wide CI checks and AWS OIDC/SSM activation. Automatic application releases retain the deployed PostgreSQL image until a separate compatibility review. See the [Trivy remediation record](evidence/security/trivy-remediation.md). AI inference remains HTTP 501, complete admin MFA verification is pending, and Task 2.2 recorded seven moderate dependency advisories.
 
 ## Source Revisions
 

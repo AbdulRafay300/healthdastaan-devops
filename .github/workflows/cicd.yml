@@ -49,8 +49,8 @@ jobs:
         run: |
           npm run db:generate
           npm exec -- eslint 'src/**/*.ts'
-          npm run build
           npm test -- --runInBand
+          npm run build
       - name: Web checks
         if: matrix.component == 'web'
         working-directory: src/web
@@ -414,12 +414,13 @@ jobs:
           kill "$probe_pid" 2>/dev/null || true
           wait "$probe_pid" 2>/dev/null || true
           trap - EXIT
-          if awk -F, '$2 !~ /^2[0-9][0-9]$/ { bad++ } END { exit (bad > 0) }' evidence/phase-4/rollout-uptime.csv; then
-            echo 'PASS: all recorded public HTTP samples were successful.'
-          else
-            echo 'FAIL: one or more public requests failed during rollout.' >&2
-            exit 1
-          fi
+          awk -F, '
+            $2 !~ /^2[0-9][0-9]$/ { bad++ }
+            END {
+              printf "Public rollout probe: samples=%d failures=%d\n", NR, bad
+              exit (NR < 2 || bad > 0)
+            }
+          ' evidence/phase-4/rollout-uptime.csv
           curl --fail --silent --show-error "https://$DOMAIN/v1/health/ready" | jq -e --arg version "$APP_VERSION" '.status == "ready" and .db == "ok" and .hapi == "ok" and .version == $version and .rls.enforced == true and .rls.bypassRls == false' >/dev/null
           curl --fail --silent --show-error "https://$DOMAIN/" | grep -F "$EXPECTED_LABEL" >/dev/null
           for url in "https://$DOMAIN/" "https://admin.$DOMAIN/login" "https://mobile.$DOMAIN/"; do

@@ -43,7 +43,7 @@ Task 2.3 local implementation and verification are recorded in the [Kubernetes e
 
 ## 2.4 and 2.5 Delivery and live evaluation
 
-- [x] Review and merge the implementation branch before enabling `.github/workflows/cicd.yml`. PR run 50408997523 passed all 14 required jobs; independently approved PR #4 merged into protected main. The main run published all 11 image tag pairs. PR #5 merged the corrected immutable OIDC trust template into development, but the live AWS role still needs that exact trust applied. See the [release record](../evidence/phase-4/verification.md).
+- [x] Review and merge the implementation branch before enabling `.github/workflows/cicd.yml`. PR run 50408997523 passed all 14 required jobs; independently approved PR #4 merged into protected main. The main run published all 11 image tag pairs. PR #5 merged the corrected immutable OIDC trust template; the owner applied it to the live role, and later main runs passed OIDC and SSM. See the [release record](../evidence/phase-4/verification.md).
 - [x] Automatically update live Kubernetes workloads and wait for rollout success. The fixed SSM release path used Helm rollback-on-failure and `kubectl rollout status`; main run 50427287054 passed. No manual restart or deployment was used for the v1.0.1 change. The initial v1.0.0 rollout recorded two 502 samples and remains documented.
 - [x] Deploy the initial `App Version: v1.0.0` footer through the reviewed pipeline and capture the [public BEFORE screenshot](../evidence/phase-4/live-v1.0.0-before.png). The independently approved [version PR #6](https://github.com/AbdulRafay300/healthdastaan-devops/pull/6) and protected-main [promotion PR #7](https://github.com/AbdulRafay300/healthdastaan-devops/pull/7) delivered exactly `App Version: v1.0.1 - Live Change Verified`. The [public AFTER screenshot](../evidence/phase-4/live-v1.0.1-after.png) and [44/44 rollout samples](../evidence/phase-4/v1.0.1-rollout-uptime.csv) are retained.
 
@@ -51,7 +51,7 @@ Task 2.3 local implementation and verification are recorded in the [Kubernetes e
 
 - [x] The backend defines a private `/metrics` listener with request totals, duration histograms and bounded route labels. Targeted unit tests pass; only Prometheus in the monitoring namespace is allowed to scrape port 9464.
 - [x] Grafana Alloy, Loki, Prometheus, Node Exporter and kube-state-metrics are installed in the dedicated local Kind profile. The backend has two healthy scrape targets; all configured targets are healthy; node and pod metrics are present; Grafana and Loki access is private.
-- [x] The dashboard includes request rate, P95/P99, 5xx count/ratio, CPU/memory, availability/restarts and Loki logs. A `promtool` test using synthetic metric series verified the traffic guard, pending period, firing threshold and resolution. The live local rule remains inactive under healthy traffic; Alertmanager delivery and an actual runtime alert injection were not exercised. Alloy rubric acceptance remains for instructor confirmation.
+- [x] The dashboard includes request rate, P95/P99, 5xx count/ratio, node/pod CPU and memory, availability/restarts and searchable Loki logs. The exported [dashboard JSON](../monitoring/prometheus/dashboard.json) and existing readable captures are indexed in [Task 2.6 evidence](../evidence/phase-5/README.md). A `promtool` test using synthetic metric series verified the automated rule's traffic guard, pending period, firing threshold and resolution. The live local rule remains inactive under healthy traffic; external Alertmanager delivery and runtime fault injection were not required or exercised. The university brief allows Alloy only if the instructor accepts it in place of Promtail; that acceptance remains a grading dependency.
 
 ## Submission evidence
 
@@ -62,6 +62,6 @@ Task 2.3 local implementation and verification are recorded in the [Kubernetes e
 5. One unedited 3-5 minute video showing the working MVP, reviewed version change, automated delivery, live updated URL and monitoring changes. Rehearse with actual pipeline timings.
 6. Root README with setup, API documentation, architecture and individual team contributions.
 
-See the [rubric tracker](phase-2-rubric-tracker.md), [monitoring guide](monitoring.md), [CI/CD guide](ci-cd.md), [architecture source](architecture-phase2.md), [live-update evidence](live-update.md), and [screenshot index](../evidence/README.md). The project owner handles the demo video.
+See the [rubric tracker](phase-2-rubric-tracker.md), [monitoring guide](monitoring.md), [CI/CD guide](ci-cd.md), [architecture details](architecture-details.md), [live-update evidence](live-update.md), [submission checklist](submission-checklist.md), and [screenshot index](../evidence/README.md). The project owner handles the demo video and architecture diagram.
 
 Marking weights are 25 for containerization and orchestration, 25 for CI/CD and live verification, 25 for observability, 15 for MVP functionality and 10 for documentation and video.

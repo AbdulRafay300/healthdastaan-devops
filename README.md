@@ -35,18 +35,18 @@ Task 2.3 uses a dedicated Kind cluster and the reusable Helm chart. It does not 
 ## DevOps stack
 
 - Docker and Docker Compose
-- Kubernetes (Kind and an owner-reported single-node AWS K3s evaluation deployment)
+- Kubernetes (verified Kind cluster and existing single-node AWS K3s evaluation deployment)
 - Helm
 - GitHub Actions
 - GitHub Container Registry
 - Prometheus and Grafana
 - Loki and Grafana Alloy
 
-See the [Phase-2 observability guide](docs/monitoring.md) for the verified private local monitoring profile and [CI/CD guide](docs/ci-cd.md) for workflow and OIDC prerequisites. Monitoring runs only in the dedicated local Kind cluster. The production workflow published all 11 image pairs but its AWS deployment stopped at role assumption; the corrected trust template merged into `development` in PR #5 and awaits application to the live role.
+See the [Phase-2 observability guide](docs/monitoring.md) for the verified private local monitoring profile and [CI/CD guide](docs/ci-cd.md) for the automatic release. Monitoring runs only in the dedicated local Kind cluster. The existing AWS K3s application now serves the reviewed v1.0.1 release through the protected-main workflow.
 
 ## Security and release status
 
-PR #3 run 50408997523 passed the three application check jobs and all 11 image gates. Independently approved promotion PR #4 merged into protected `main`; the main workflow published all 11 GHCR SHA and `latest` tag pairs. PR #5 merged the exact OIDC trust template into `development`. Independently approved PR #6 merged the separate v1.0.1 UI change into `development`; promotion PR #7 remains draft until the live v1.0.0 baseline is captured. Automatic releases retain the deployed PostgreSQL image until a separate compatibility review. See the [live release evidence](evidence/phase-4/verification.md) and [Trivy remediation record](evidence/security/trivy-remediation.md). AI inference remains HTTP 501, complete admin MFA verification is pending, and Task 2.2 recorded seven moderate dependency advisories.
+PR #3 run 50408997523 passed the three application check jobs and all 11 image gates. Independently approved promotion PR #4 merged into protected `main`; baseline [run 50414138122](https://github.com/AbdulRafay300/healthdastaan-devops/actions/runs/50414138122) published all 11 GHCR SHA and `latest` tag pairs and ultimately deployed the public v1.0.0 UI. PR #5 merged the exact OIDC trust template. Independently approved PR #6 merged the separate v1.0.1 UI change into `development`, and approved promotion PR #7 merged it into `main`. [Run 50427287054](https://github.com/AbdulRafay300/healthdastaan-devops/actions/runs/50427287054) automatically deployed v1.0.1 with 44/44 successful public rollout samples. Automatic releases retain the deployed PostgreSQL image until a separate compatibility review. See the [live release evidence](evidence/phase-4/verification.md) and [Trivy remediation record](evidence/security/trivy-remediation.md). AI inference remains HTTP 501, complete admin MFA verification is pending, and Task 2.2 recorded seven moderate dependency advisories.
 
 ## Source Revisions
 

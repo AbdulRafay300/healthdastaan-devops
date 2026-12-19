@@ -2,7 +2,7 @@
 
 DevOps Phase-2 MVP Project
 
-[Public repository](https://github.com/AbdulRafay300/healthdastaan-devops) · [Live evaluation site](https://13-229-235-189.sslip.io/) · [Architecture](docs/architecture-phase2.md) · [Screenshot index](evidence/README.md) · [Grafana dashboard JSON](monitoring/prometheus/dashboard.json)
+[Public repository](https://github.com/AbdulRafay300/healthdastaan-devops) · [Live evaluation site](https://13-229-235-189.sslip.io/) · [Architecture details](docs/architecture-details.md) · [Screenshot index](evidence/README.md) · [Grafana dashboard JSON](monitoring/prometheus/dashboard.json)
 
 ## Application Components
 
@@ -13,7 +13,7 @@ DevOps Phase-2 MVP Project
 
 ## Run the Phase 2 MVP locally
 
-From this repository root on Windows PowerShell 5.1 with Docker Desktop running Linux containers:
+Prerequisites: Windows PowerShell 5.1, Docker Desktop running Linux containers, and free local ports `3000` and `4000`–`4003`. From this repository root:
 
 ```powershell
 .\scripts\Initialize-DevOpsSecrets.ps1
@@ -24,9 +24,20 @@ Open the web portal at http://localhost:4001, admin at http://localhost:4002, or
 
 See [Docker setup and verification](docker/README.md) for ports, synthetic accounts, isolation, persistence, and future image tags. The backend provides a [versioned API catalogue](src/backend/docs/03-api/API_CATALOGUE.md) and [OpenAPI specification](src/backend/docs/03-api/openapi.json); readiness is `GET /v1/health/ready`. See the [Phase 2 evidence register](docs/phase-2.md) for verification status.
 
+For the separate local Kubernetes profile, install Kind, `kubectl` and Helm, then follow the [Kind deployment guide](docs/kubernetes.md). Keep the generated `.env.secrets/` files private and use synthetic accounts only. The local monitoring stack has its own [setup and access guide](docs/monitoring.md); Grafana is private and available through an authenticated port-forward.
+
 ## AWS K3s evaluation deployment
 
 The existing isolated K3s evaluation instance in Singapore serves the [public HTTPS site](https://13-229-235-189.sslip.io/). The release preflight verified a Ready node, ready workloads, bound volumes, and a Ready certificate. Public HTTP requests redirect to standard HTTPS. See the [live release evidence](evidence/phase-4/verification.md) and [AWS K3s guide](docs/aws-k3s.md).
+
+| Public route | Verified endpoint |
+| --- | --- |
+| Web | https://13-229-235-189.sslip.io/ |
+| Admin sign-in | https://admin.13-229-235-189.sslip.io/login |
+| Flutter web | https://mobile.13-229-235-189.sslip.io/ |
+| API readiness | https://13-229-235-189.sslip.io/v1/health/ready |
+
+The API catalogue and OpenAPI JSON linked above document the versioned `/v1` API. Runtime Swagger UI is enabled only where its backend configuration permits it; the public documentation artifact is the checked-in specification.
 
 ## Local Kubernetes deployment
 
@@ -43,6 +54,8 @@ Task 2.3 uses a dedicated Kind cluster and the reusable Helm chart. It does not 
 - Loki and Grafana Alloy
 
 See the [Phase-2 observability guide](docs/monitoring.md) for the verified private local monitoring profile and [CI/CD guide](docs/ci-cd.md) for the automatic release. Monitoring runs only in the dedicated local Kind cluster. The existing AWS K3s application now serves the reviewed v1.0.1 release through the protected-main workflow.
+
+The [architecture details](docs/architecture-details.md) explain components, ports, protocols, trust boundaries and the separate Compose, Kind and AWS K3s flows. The [final submission checklist](docs/submission-checklist.md) identifies evidence and remaining owner tasks.
 
 ## Security and release status
 

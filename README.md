@@ -26,7 +26,7 @@ See [Docker setup and verification](docker/README.md) for ports, synthetic accou
 
 ## AWS K3s evaluation deployment
 
-The owner reports an existing isolated, single-node K3s evaluation stack with public HTTPS endpoints in Singapore. This workstation has no valid AWS session and does not make AWS API calls. The endpoints returned HTTP 200 over HTTPS during the recorded external check, but HTTP redirects still point to port 8443; a chart correction is prepared and awaits reviewed delivery. Current AWS credits and account usage are not verified here. See [AWS K3s guide](docs/aws-k3s.md), the [AWS evidence register](evidence/task-2.3/aws/README.md), and [CI/CD activation prerequisites](docs/ci-cd.md).
+The existing isolated K3s evaluation instance in Singapore serves the [public HTTPS site](https://13-229-235-189.sslip.io/). The release preflight verified a Ready node, ready workloads, bound volumes, and a Ready certificate. Public HTTP requests redirect to standard HTTPS. See the [live release evidence](evidence/phase-4/verification.md) and [AWS K3s guide](docs/aws-k3s.md).
 
 ## Local Kubernetes deployment
 
@@ -46,7 +46,7 @@ See the [Phase-2 observability guide](docs/monitoring.md) for the verified priva
 
 ## Security and release status
 
-PR #3 run 50403739716 passed three application check jobs and nine image scans. The PostgreSQL and FHIR replacements both passed local smoke tests and Trivy with zero HIGH or CRITICAL findings. Reviewed delivery still depends on the branch-wide CI checks and AWS OIDC/SSM activation. Automatic application releases retain the deployed PostgreSQL image until a separate compatibility review. See the [Trivy remediation record](evidence/security/trivy-remediation.md). AI inference remains HTTP 501, complete admin MFA verification is pending, and Task 2.2 recorded seven moderate dependency advisories.
+PR #3 run 50408997523 passed the three application check jobs and all 11 image gates. Independently approved promotion PR #4 merged into protected `main`. Automatic releases retain the deployed PostgreSQL image until a separate compatibility review. See the [live release evidence](evidence/phase-4/verification.md) and [Trivy remediation record](evidence/security/trivy-remediation.md). AI inference remains HTTP 501, complete admin MFA verification is pending, and Task 2.2 recorded seven moderate dependency advisories.
 
 ## Source Revisions
 

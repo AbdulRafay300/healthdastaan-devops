@@ -24,6 +24,6 @@ describe("PublicFooter", () => {
       </NextIntlClientProvider>
     );
 
-    expect(screen.getByText("App Version: v1.0.0")).toBeInTheDocument();
+    expect(screen.getByText("App Version: v1.0.1 - Live Change Verified")).toBeInTheDocument();
   });
 });

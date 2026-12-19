@@ -10,15 +10,15 @@ Only the trusted `main` push job has `packages: write`. It scans the locally bui
 
 ## AWS OIDC and fixed SSM command prerequisites
 
-An account administrator must validate and install `aws/iam/hd-devops-github-deploy-trust-policy.json`, `aws/iam/hd-devops-github-deploy-policy.json`, and `aws/ssm/HDDevOpsDeployRelease.yaml` through the authenticated AWS maintenance channel. The OIDC trust is limited to this repository's `production` GitHub Environment. GitHub's deployment branch policy permits only the `main` branch. The role can invoke one named SSM document on a project-tagged instance in Singapore and read command status. The account-side setup still requires CloudShell access.
+The intended OIDC trust is limited to this repository's immutable subject and its `production` GitHub environment, which permits deployments from `main`. Authenticated CloudShell verified the fixed `HDDevOpsDeployRelease` document and the IAM role. The attached policy limits document invocation to the verified project-tagged instance and readback to `GetCommandInvocation` in Singapore. The corrected trust template merged in PR #5, but the live role has not yet been updated. See the [sanitized release record](../evidence/phase-4/verification.md).
 
 Before enabling the workflow, an administrator must verify the current role and document permissions with IAM Access Analyzer and positive/negative simulations. The existing instance must have a working SSM agent and the reviewed document must invoke only `/opt/hd-devops/scripts/aws/deploy-release.sh`. The latest reviewed `charts/healthdastaan` and release script must be installed there through the already documented authenticated maintenance channel. No EC2 provisioning, SSH port exposure, self-hosted runner, long-lived AWS key, or broad SSM document is involved.
 
 Repository variables:
 
-- `AWS_DEPLOY_ROLE_ARN` — set after an administrator verifies the exact OIDC role ARN.
-- `AWS_K3S_INSTANCE_ID` — set to the owner-supplied evaluation instance. Verify its project tag and SSM registration during AWS activation.
-- `HD_DEVOPS_DOMAIN` — set to the existing public HTTPS hostname.
+- `AWS_DEPLOY_ROLE_ARN` is set to the verified scoped role.
+- `AWS_K3S_INSTANCE_ID` is set to the verified tagged evaluation instance registered with SSM.
+- `HD_DEVOPS_DOMAIN` is set to the existing public HTTPS hostname.
 
 The automated application release retains the existing PostgreSQL StatefulSet image through `--reuse-values`. Before updating that image separately, verify the live database's locale and rehearse a recoverable backup restore in a disposable environment. The clean Trivy result and fresh bootstrap of the Alpine candidate do not establish compatibility with the existing glibc database. [PostgreSQL verification and limits](../evidence/security/trivy-remediation.md)
 
@@ -26,4 +26,4 @@ The main deployment job derives the semantic version from the reviewed UI label,
 
 ## Current activation state
 
-GitHub confirmed 14 required PR checks, strict branch freshness, one independent approval for the most recent push, stale approval dismissal, admin enforcement, and no force pushes or deletions on `main`. PR #3 remains open into `development`. A complete workflow run requires passing PR checks, reviewed promotion and the verified AWS role and SSM document. The CLI returned `NoCredentials` and CloudShell redirected browser automation to sign-in, so the role ARN and live node registration could not be verified. The HTTP redirect correction awaits the reviewed rollout.
+GitHub enforced the required checks and independent approvals on promotion PR #4. The main run published all 11 image tag pairs after project package permissions were corrected. AWS denied the OIDC assumption in the deployment job. PR #5 merged the corrected exact immutable production subject into `development`; this repository merge did not change the live role. A non-root IAM administrator must apply the reviewed trust to the existing role before retrying only the failed deployment job. The node has the reviewed release files and the HTTPS redirect correction. See the [main release status](../evidence/phase-4/verification.md).

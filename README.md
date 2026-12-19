@@ -46,7 +46,7 @@ See the [Phase-2 observability guide](docs/monitoring.md) for the verified priva
 
 ## Security and release status
 
-PR #3 run 50408997523 passed the three application check jobs and all 11 image gates. Independently approved promotion PR #4 merged into protected `main`; the main workflow published all 11 GHCR SHA and `latest` tag pairs. PR #5 merged the exact OIDC trust template into `development`, and PR #6 proposes the separate v1.0.1 UI change. Automatic releases retain the deployed PostgreSQL image until a separate compatibility review. See the [live release evidence](evidence/phase-4/verification.md) and [Trivy remediation record](evidence/security/trivy-remediation.md). AI inference remains HTTP 501, complete admin MFA verification is pending, and Task 2.2 recorded seven moderate dependency advisories.
+PR #3 run 50408997523 passed the three application check jobs and all 11 image gates. Independently approved promotion PR #4 merged into protected `main`; the main workflow published all 11 GHCR SHA and `latest` tag pairs. PR #5 merged the exact OIDC trust template into `development`. Independently approved PR #6 merged the separate v1.0.1 UI change into `development`; promotion PR #7 remains draft until the live v1.0.0 baseline is captured. Automatic releases retain the deployed PostgreSQL image until a separate compatibility review. See the [live release evidence](evidence/phase-4/verification.md) and [Trivy remediation record](evidence/security/trivy-remediation.md). AI inference remains HTTP 501, complete admin MFA verification is pending, and Task 2.2 recorded seven moderate dependency advisories.
 
 ## Source Revisions
 

@@ -11,6 +11,19 @@ DevOps Phase-2 MVP Project
 - Admin - Next.js
 - Mobile - Flutter
 
+## Repository guide
+
+| Area | Contents |
+| --- | --- |
+| [`src/`](src/) | Application source for the backend, web, admin and mobile clients |
+| [`charts/healthdastaan/`](charts/healthdastaan/) | Reusable Helm workloads, services, ingress, probes and storage |
+| [`k8s/`](k8s/) | Kind cluster, namespace and ingress-controller configuration |
+| [`scripts/`](scripts/) | Local setup, deployment, verification and observability helpers |
+| [`docs/`](docs/) | Architecture, environment, Kubernetes, monitoring and CI/CD guides |
+| [`evidence/`](evidence/) | Sanitized verification records and screenshots |
+
+The main operational paths are [Docker setup](docker/README.md), [local Kind deployment](docs/kubernetes.md), [AWS K3s deployment](docs/aws-k3s.md), [observability](docs/monitoring.md), and [CI/CD](docs/ci-cd.md).
+
 ## Run the Phase 2 MVP locally
 
 Prerequisites: Windows PowerShell 5.1, Docker Desktop running Linux containers, and free local ports `3000` and `4000`–`4003`. From this repository root:
@@ -54,6 +67,8 @@ The Kubernetes workload manifests (Deployments, StatefulSets, Services, Ingress,
 - GitHub Container Registry
 - Prometheus and Grafana
 - Loki and Grafana Alloy
+
+The stack is intentionally split by environment: Docker Compose is the simplest local application profile, Kind is the local Kubernetes and monitoring profile, and AWS K3s is the separate evaluation deployment.
 
 See the [Phase-2 observability guide](docs/monitoring.md) for the verified private local monitoring profile and [CI/CD guide](docs/ci-cd.md) for the automatic release. Monitoring runs only in the dedicated local Kind cluster. The existing AWS K3s application now serves the reviewed v1.0.1 release through the protected-main workflow.
 

@@ -38,6 +38,12 @@ Open `http://127.0.0.1:4300` in a local browser. Retrieve the generated password
 
 The bundled `HealthDastaan DevOps` dashboard includes request rate, P95/P99 latency, 5xx ratio and count, node and pod CPU/memory, ready pods and restarts, and Loki application logs. A PrometheusRule fires when the 5xx ratio exceeds 5% for two minutes and traffic exceeds three requests per minute. Alertmanager notifications are disabled. The isolated `promtool test rules` Job passed normal/no-alert, pending-before-two-minutes, firing, and resolved synthetic-counter cases; the running application's alert is currently inactive, as expected for healthy traffic. This validates the expression and state transitions without introducing a fault into the application.
 
+## Reading and troubleshooting the signals
+
+Prometheus collects the backend metrics endpoint through the dedicated ServiceMonitor; inspect target health before interpreting dashboard gaps. In Grafana, request rate shows traffic volume, P95/P99 panels show tail latency, and the 5xx panels show server-error behavior. The 5xx alert is meaningful only when the ratio is above 5% for two minutes and traffic is above three requests per minute.
+
+Loki receives application pod logs through Alloy's Kubernetes API discovery. In Grafana Explore, select Loki and start with `{namespace="hd-devops"}` before adding workload labels or a text filter. If logs are absent, check Alloy readiness and recent Alloy logs, then confirm the application labels. If metrics are absent, check the ServiceMonitor, Prometheus targets and backend metrics NetworkPolicy. Keep these checks inside `kind-hd-devops`; AWS K3s does not install this monitoring profile.
+
 ## Evidence state
 
 On 2026-12-19, the dedicated Kind install was executed. Both backend metrics targets were `up`, all configured Prometheus targets were healthy after disabling unavailable Kind control-plane scrapes, Grafana authenticated and served the dashboard, Loki returned recent `hd-devops` log streams without exposing their contents, and both monitoring PVCs were Bound. See the sanitized [verification record](../evidence/phase-5/verification.md), the [dashboard screenshot](../evidence/phase-5/grafana-dashboard.png), [backend target screenshot](../evidence/phase-5/prometheus-targets.png), and [alert rule screenshot](../evidence/phase-5/prometheus-alert-rule.png). Alloy is selected because Promtail is EOL; confirm the course rubric accepts Alloy before treating this collector substitution as a grading PASS.

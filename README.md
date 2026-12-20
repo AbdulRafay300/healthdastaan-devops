@@ -2,7 +2,7 @@
 
 DevOps Phase-2 MVP Project
 
-[Public repository](https://github.com/AbdulRafay300/healthdastaan-devops) · [Live evaluation site](https://13-229-235-189.sslip.io/) · [Architecture details](docs/architecture-details.md) · [Screenshot index](evidence/README.md) · [Grafana dashboard JSON](monitoring/prometheus/dashboard.json)
+[Public repository](https://github.com/AbdulRafay300/healthdastaan-devops) · [Live evaluation site](https://13-229-235-189.sslip.io/) · [Architecture details](docs/architecture-details.md) · [Architecture diagram](docs/architecture/HealthDastaan_DevOps_Architecture.png) · [Screenshot index](evidence/README.md) · [Grafana dashboard JSON](monitoring/prometheus/dashboard.json)
 
 ## Application Components
 
@@ -42,6 +42,8 @@ The API catalogue and OpenAPI JSON linked above document the versioned `/v1` API
 ## Local Kubernetes deployment
 
 Task 2.3 uses a dedicated Kind cluster and the reusable Helm chart. It does not replace or stop the Docker Compose stack. See the [Kubernetes deployment guide](docs/kubernetes.md) for prerequisites, secret handling, URLs, verification commands, and current limitations. Run `.\scripts\Deploy-Kind.ps1` to create or update only the `hd-devops` Kind cluster.
+
+The Kubernetes workload manifests (Deployments, StatefulSets, Services, Ingress, ConfigMap, Secrets, probes, NetworkPolicies and Jobs) are packaged as the Helm chart in [`charts/healthdastaan/templates`](charts/healthdastaan/templates). The [`k8s/`](k8s/) folder holds the namespace and Kind cluster configuration; see [`k8s/README.md`](k8s/README.md).
 
 ## DevOps stack
 

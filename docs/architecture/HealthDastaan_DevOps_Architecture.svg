@@ -1,0 +1,296 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2800" height="1900" viewBox="0 0 2800 1900">
+<title>HealthDastaan - End-to-end DevOps architecture</title><desc>Actual Phase 2 deployment and delivery, including local Kind observability and public AWS K3s, as documented in the public repository.</desc><defs>
+<marker id="a-blue" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11 Z" fill="#215DC1"/></marker>
+<marker id="a-teal" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11 Z" fill="#087D79"/></marker>
+<marker id="a-purple" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11 Z" fill="#7250B5"/></marker>
+<marker id="a-orange" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11 Z" fill="#B75B22"/></marker>
+<marker id="a-green" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11 Z" fill="#26754D"/></marker>
+<marker id="a-muted" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11 Z" fill="#62758A"/></marker>
+</defs>
+<rect x="0" y="0" width="2800" height="1900" rx="0" fill="#F7F9FC" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="2800" height="136" rx="0" fill="#142F46" stroke="none" stroke-width="1.5"/>
+<text x="42" y="60" font-family="Inter, sans-serif" font-size="49" font-weight="600" fill="#FFFFFF" text-anchor="start">HealthDastaan</text>
+<text x="44" y="104" font-family="Inter, sans-serif" font-size="29" font-weight="400" fill="#D4E4F2" text-anchor="start">End-to-end DevOps architecture  /  Phase 2 MVP</text>
+<text x="2755" y="56" font-family="Inter, sans-serif" font-size="23" font-weight="600" fill="#A9E4D5" text-anchor="end">AS IMPLEMENTED</text>
+<text x="2755" y="90" font-family="Inter, sans-serif" font-size="23" font-weight="400" fill="#D4E4F2" text-anchor="end">Release v1.0.1  ·  19 December 2026</text>
+<rect x="40" y="154" width="2720" height="260" rx="20" fill="#EDF3FD" stroke="#215DC1" stroke-width="2"/>
+<text x="64" y="195" font-family="Inter, sans-serif" font-size="30" font-weight="600" fill="#215DC1" text-anchor="start">01   Source control and automated software delivery</text>
+<text x="64" y="223" font-family="Inter, sans-serif" font-size="20" font-weight="400" fill="#486078" text-anchor="start">Reviewed changes flow through build and security gates; only a trusted main push publishes and deploys.</text>
+<rect x="68" y="232" width="414" height="158" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="68" y="240" width="6" height="142" rx="3" fill="#215DC1" stroke="none" stroke-width="1.5"/>
+<text x="88" y="277.5" font-family="Inter, sans-serif" font-size="27" font-weight="600" fill="#152D43" text-anchor="start">GitHub</text>
+<text x="88" y="310.5" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Public repository</text>
+<text x="88" y="335.1" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">feature/* → development</text>
+<text x="88" y="359.7" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Reviewed promotion → main</text>
+<rect x="518" y="232" width="414" height="158" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="518" y="240" width="6" height="142" rx="3" fill="#215DC1" stroke="none" stroke-width="1.5"/>
+<text x="538" y="277.5" font-family="Inter, sans-serif" font-size="27" font-weight="600" fill="#152D43" text-anchor="start">GitHub Actions</text>
+<text x="538" y="310.5" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">cicd.yml · lint + unit tests</text>
+<text x="538" y="335.1" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Backend, web, admin, Flutter</text>
+<text x="538" y="359.7" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Required checks + approval</text>
+<rect x="968" y="232" width="414" height="158" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="968" y="240" width="6" height="142" rx="3" fill="#215DC1" stroke="none" stroke-width="1.5"/>
+<text x="988" y="277.5" font-family="Inter, sans-serif" font-size="27" font-weight="600" fill="#152D43" text-anchor="start">Docker build</text>
+<text x="988" y="310.5" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">11 image targets</text>
+<text x="988" y="335.1" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Multi-stage Dockerfiles</text>
+<text x="988" y="359.7" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Non-root runtime</text>
+<rect x="1418" y="232" width="414" height="158" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="1418" y="240" width="6" height="142" rx="3" fill="#215DC1" stroke="none" stroke-width="1.5"/>
+<text x="1438" y="277.5" font-family="Inter, sans-serif" font-size="27" font-weight="600" fill="#152D43" text-anchor="start">Trivy security gate</text>
+<text x="1438" y="310.5" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Scan built images</text>
+<text x="1438" y="335.1" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">HIGH / CRITICAL block</text>
+<text x="1438" y="359.7" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Reports retained</text>
+<rect x="1868" y="232" width="414" height="158" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="1868" y="240" width="6" height="142" rx="3" fill="#215DC1" stroke="none" stroke-width="1.5"/>
+<text x="1888" y="277.5" font-family="Inter, sans-serif" font-size="27" font-weight="600" fill="#152D43" text-anchor="start">GHCR registry</text>
+<text x="1888" y="310.5" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">11 private image packages</text>
+<text x="1888" y="335.1" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">sha-&lt;full commit SHA&gt; + latest</text>
+<text x="1888" y="359.7" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Immutable release tags</text>
+<rect x="2318" y="232" width="414" height="158" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="2318" y="240" width="6" height="142" rx="3" fill="#215DC1" stroke="none" stroke-width="1.5"/>
+<text x="2338" y="277.5" font-family="Inter, sans-serif" font-size="27" font-weight="600" fill="#152D43" text-anchor="start">Deploy job</text>
+<text x="2338" y="310.5" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Protected production env</text>
+<text x="2338" y="335.1" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">GitHub OIDC → AWS</text>
+<text x="2338" y="359.7" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Readiness + rollout probes</text>
+<path d="M 482 311 L 511 311" fill="none" stroke="#215DC1" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-blue)"/>
+<path d="M 932 311 L 961 311" fill="none" stroke="#215DC1" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-blue)"/>
+<path d="M 1382 311 L 1411 311" fill="none" stroke="#215DC1" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-blue)"/>
+<path d="M 1832 311 L 1861 311" fill="none" stroke="#215DC1" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-blue)"/>
+<path d="M 2282 311 L 2311 311" fill="none" stroke="#215DC1" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-blue)"/>
+<rect x="40" y="478" width="1650" height="1160" rx="20" fill="#ECF7F5" stroke="#087D79" stroke-width="2"/>
+<text x="64" y="519" font-family="Inter, sans-serif" font-size="30" font-weight="600" fill="#087D79" text-anchor="start">02   Public evaluation environment</text>
+<text x="64" y="547" font-family="Inter, sans-serif" font-size="20" font-weight="400" fill="#486078" text-anchor="start">AWS Singapore · ap-southeast-1 · deployed release v1.0.1</text>
+<rect x="1720" y="478" width="1040" height="1160" rx="20" fill="#F4F0FA" stroke="#7250B5" stroke-width="2"/>
+<text x="1744" y="519" font-family="Inter, sans-serif" font-size="30" font-weight="600" fill="#7250B5" text-anchor="start">03   Local development and observability</text>
+<text x="1744" y="547" font-family="Inter, sans-serif" font-size="20" font-weight="400" fill="#486078" text-anchor="start">Windows / Docker Desktop · two isolated local environments</text>
+<rect x="70" y="560" width="515" height="112" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="70" y="568" width="6" height="96" rx="3" fill="#087D79" stroke="none" stroke-width="1.5"/>
+<text x="90" y="593.6" font-family="Inter, sans-serif" font-size="27" font-weight="600" fill="#152D43" text-anchor="start">External users</text>
+<text x="90" y="627.5" font-family="Inter, sans-serif" font-size="22" font-weight="400" fill="#486078" text-anchor="start">Patient / staff / admin browser</text>
+<text x="90" y="653.2" font-family="Inter, sans-serif" font-size="22" font-weight="400" fill="#486078" text-anchor="start">13-229-235-189.sslip.io · HTTPS 443</text>
+<rect x="630" y="560" width="470" height="112" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="630" y="568" width="6" height="96" rx="3" fill="#215DC1" stroke="none" stroke-width="1.5"/>
+<text x="650" y="594.8" font-family="Inter, sans-serif" font-size="27" font-weight="600" fill="#152D43" text-anchor="start">AWS IAM / STS</text>
+<text x="650" y="627.8" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">HDDevOpsGitHubDeploy</text>
+<text x="650" y="652.4" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Scoped OIDC role · production subject</text>
+<rect x="1144" y="560" width="516" height="112" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="1144" y="568" width="6" height="96" rx="3" fill="#215DC1" stroke="none" stroke-width="1.5"/>
+<text x="1164" y="594.8" font-family="Inter, sans-serif" font-size="27" font-weight="600" fill="#152D43" text-anchor="start">AWS Systems Manager</text>
+<text x="1164" y="627.8" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">HDDevOpsDeployRelease document</text>
+<text x="1164" y="652.4" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Run Command on project-tagged EC2</text>
+<path d="M 1100 616 L 1136 616" fill="none" stroke="#215DC1" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 7" marker-end="url(#a-blue)"/>
+<path d="M 2525 390 L 2525 457 L 865 457 L 865 552" fill="none" stroke="white" stroke-width="10.4" stroke-linejoin="round"/>
+<path d="M 2525 390 L 2525 457 L 865 457 L 865 552" fill="none" stroke="#215DC1" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 7" marker-end="url(#a-blue)"/>
+<rect x="1013.0625" y="432" width="353.875" height="27" rx="4" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="1190" y="451" font-family="Inter, sans-serif" font-size="20" font-weight="600" fill="#215DC1" text-anchor="middle">OIDC · AssumeRoleWithWebIdentity</text>
+<path d="M 2075 390 L 2075 430 L 1668 430 L 1668 814 L 1634 814" fill="none" stroke="white" stroke-width="10.4" stroke-linejoin="round"/>
+<path d="M 2075 390 L 2075 430 L 1668 430 L 1668 814 L 1634 814" fill="none" stroke="#B75B22" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-orange)"/>
+<rect x="1717.7734375" y="406" width="268.453125" height="26" rx="4" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="1852" y="424" font-family="Inter, sans-serif" font-size="19" font-weight="600" fill="#B75B22" text-anchor="middle">GHCR image layers · HTTPS</text>
+<rect x="70" y="700" width="1590" height="917" rx="16" fill="#F8FCFB" stroke="#69AFA5" stroke-width="2"/>
+<text x="92" y="735" font-family="Inter, sans-serif" font-size="25" font-weight="600" fill="#087D79" text-anchor="start">CloudFormation hd-devops-k3s  ·  VPC 10.84.0.0/16</text>
+<text x="92" y="764" font-family="Inter, sans-serif" font-size="20" font-weight="400" fill="#486078" text-anchor="start">Public subnet 10.84.1.0/24  |  Internet gateway + route table  |  SG inbound TCP 80 / 443</text>
+<rect x="92" y="784" width="1546" height="813" rx="14" fill="#FFFFFF" stroke="#81B9B2" stroke-width="1.7"/>
+<text x="110" y="819" font-family="Inter, sans-serif" font-size="23" font-weight="600" fill="#087D79" text-anchor="start">EC2 m7i-flex.large · Ubuntu 24.04 · encrypted 40 GiB gp3</text>
+<text x="110" y="848" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">K3s v1.34.11+k3s1 · 1 control plane · Helm 4.3.3</text>
+<rect x="1042" y="785" width="592" height="93" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="1042" y="793" width="6" height="77" rx="3" fill="#215DC1" stroke="none" stroke-width="1.5"/>
+<text x="1062" y="812.5" font-family="Inter, sans-serif" font-size="22" font-weight="600" fill="#152D43" text-anchor="start">Node release control</text>
+<text x="1062" y="841.5" font-family="Inter, sans-serif" font-size="18" font-weight="400" fill="#486078" text-anchor="start">SSM agent → release script → Helm</text>
+<text x="1062" y="862.5" font-family="Inter, sans-serif" font-size="18" font-weight="400" fill="#486078" text-anchor="start">Private GHCR pulls via containerd; retain PostgreSQL image</text>
+<path d="M 1402 672 L 1402 777" fill="none" stroke="#215DC1" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 7" marker-end="url(#a-blue)"/>
+<rect x="1389.8515625" y="682" width="138.296875" height="25" rx="4" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="1459" y="699" font-family="Inter, sans-serif" font-size="18" font-weight="600" fill="#215DC1" text-anchor="middle">Run command</text>
+<rect x="104" y="890" width="1522" height="685" rx="12" fill="#F3F9F8" stroke="#9DC8C2" stroke-width="1.4"/>
+<text x="124" y="921" font-family="Inter, sans-serif" font-size="22" font-weight="600" fill="#087D79" text-anchor="start">Namespace hd-devops  ·  ClusterIP services  ·  NetworkPolicies</text>
+<rect x="122" y="975" width="340" height="153" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="122" y="983" width="6" height="137" rx="3" fill="#087D79" stroke="none" stroke-width="1.5"/>
+<text x="142" y="1017.8" font-family="Inter, sans-serif" font-size="26" font-weight="600" fill="#152D43" text-anchor="start">Traefik ingress</text>
+<text x="142" y="1050.5" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">HTTPS :443</text>
+<text x="142" y="1075.0" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Host / path routing</text>
+<text x="142" y="1099.6" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">HTTP :80 → HTTPS</text>
+<path d="M 327 672 L 327 687 L 79 687 L 79 1045 L 114 1045" fill="none" stroke="white" stroke-width="10.4" stroke-linejoin="round"/>
+<path d="M 327 672 L 327 687 L 79 687 L 79 1045 L 114 1045" fill="none" stroke="#087D79" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-teal)"/>
+<rect x="111.7734375" y="664" width="154.453125" height="25" rx="4" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="189" y="681" font-family="Inter, sans-serif" font-size="18" font-weight="600" fill="#087D79" text-anchor="middle">DNS → public IP</text>
+<rect x="122" y="1149" width="340" height="120" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="122" y="1157" width="6" height="104" rx="3" fill="#087D79" stroke="none" stroke-width="1.5"/>
+<text x="142" y="1188.2" font-family="Inter, sans-serif" font-size="24" font-weight="600" fill="#152D43" text-anchor="start">cert-manager</text>
+<text x="142" y="1219.5" font-family="Inter, sans-serif" font-size="20" font-weight="400" fill="#486078" text-anchor="start">Let’s Encrypt TLS</text>
+<text x="142" y="1242.9" font-family="Inter, sans-serif" font-size="20" font-weight="400" fill="#486078" text-anchor="start">HTTP-01 certificate</text>
+<path d="M 292 1149 L 292 1136" fill="none" stroke="#087D79" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-teal)"/>
+<rect x="548" y="975" width="350" height="153" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="548" y="983" width="6" height="137" rx="3" fill="#087D79" stroke="none" stroke-width="1.5"/>
+<text x="568" y="1029.8" font-family="Inter, sans-serif" font-size="25" font-weight="600" fill="#152D43" text-anchor="start">Web · 2 replicas</text>
+<text x="568" y="1062.2" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Next.js 16 / React 19</text>
+<text x="568" y="1086.8" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Apex host / → :3000</text>
+<rect x="903" y="975" width="350" height="153" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="903" y="983" width="6" height="137" rx="3" fill="#087D79" stroke="none" stroke-width="1.5"/>
+<text x="923" y="1029.8" font-family="Inter, sans-serif" font-size="25" font-weight="600" fill="#152D43" text-anchor="start">Admin · 2 replicas</text>
+<text x="923" y="1062.2" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Next.js 16 / React 19</text>
+<text x="923" y="1086.8" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">admin.&lt;host&gt; → :3000</text>
+<rect x="1258" y="975" width="350" height="153" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="1258" y="983" width="6" height="137" rx="3" fill="#087D79" stroke="none" stroke-width="1.5"/>
+<text x="1278" y="1029.8" font-family="Inter, sans-serif" font-size="25" font-weight="600" fill="#152D43" text-anchor="start">Mobile · 2 replicas</text>
+<text x="1278" y="1062.2" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">Flutter web / Nginx</text>
+<text x="1278" y="1086.8" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#486078" text-anchor="start">mobile.&lt;host&gt; → :8080</text>
+<path d="M 462 1030 L 500 1030 L 500 950 L 1433 950" fill="none" stroke="#087D79" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"  />
+<path d="M 723.0 950 L 723.0 967" fill="none" stroke="#087D79" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-teal)"/>
+<path d="M 1078.0 950 L 1078.0 967" fill="none" stroke="#087D79" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-teal)"/>
+<path d="M 1433.0 950 L 1433.0 967" fill="none" stroke="#087D79" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-teal)"/>
+<rect x="792.8828125" y="927" width="226.234375" height="25" rx="4" fill="#F3F9F8" stroke="none" stroke-width="1.5"/>
+<text x="906" y="944" font-family="Inter, sans-serif" font-size="18" font-weight="600" fill="#087D79" text-anchor="middle">Host routes via ClusterIP</text>
+<rect x="548" y="1193" width="1060" height="125" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="548" y="1201" width="6" height="109" rx="3" fill="#087D79" stroke="none" stroke-width="1.5"/>
+<text x="568" y="1232.9" font-family="Inter, sans-serif" font-size="26" font-weight="600" fill="#152D43" text-anchor="start">Backend API · NestJS 10 / Prisma 6 · 2 replicas</text>
+<text x="568" y="1266.4" font-family="Inter, sans-serif" font-size="22" font-weight="400" fill="#486078" text-anchor="start">HTTP :3000/v1 · JWT authorization · PHR, consent, integration services</text>
+<text x="568" y="1292.2" font-family="Inter, sans-serif" font-size="22" font-weight="400" fill="#486078" text-anchor="start">Readiness gates traffic · liveness / startup probes · rolling update maxUnavailable: 0</text>
+<path d="M 462 1068 L 519 1068 L 519 1256 L 540 1256" fill="none" stroke="#087D79" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-teal)"/>
+<rect x="504.0390625" y="1160" width="39.921875" height="25" rx="4" fill="#F3F9F8" stroke="none" stroke-width="1.5"/>
+<text x="524" y="1177" font-family="Inter, sans-serif" font-size="18" font-weight="600" fill="#087D79" text-anchor="middle">/v1</text>
+<path d="M 723 1128 L 723 1161 L 1078 1161 L 1078 1185" fill="none" stroke="#087D79" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-teal)"/>
+<path d="M 1078 1128 L 1078 1161" fill="none" stroke="#087D79" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"  />
+<rect x="777.1328125" y="1138" width="223.734375" height="25" rx="4" fill="#F3F9F8" stroke="none" stroke-width="1.5"/>
+<text x="889" y="1155" font-family="Inter, sans-serif" font-size="18" font-weight="600" fill="#087D79" text-anchor="middle">Server-side HTTP :3000</text>
+<text x="1433" y="1155" font-family="Inter, sans-serif" font-size="19" font-weight="600" fill="#087D79" text-anchor="middle">Browser calls /v1</text>
+<path d="M 1515 878 L 1618 878 L 1618 921 L 1600 921" fill="none" stroke="#215DC1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 7" marker-end="url(#a-blue)"/>
+<rect x="1504.296875" y="891" width="112.703125" height="24" rx="4" fill="#F3F9F8" stroke="none" stroke-width="1.5"/>
+<text x="1609" y="907" font-family="Inter, sans-serif" font-size="17" font-weight="600" fill="#215DC1" text-anchor="end">Helm rollout</text>
+<rect x="122" y="1290" width="340" height="114" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="122" y="1298" width="6" height="98" rx="3" fill="#215DC1" stroke="none" stroke-width="1.5"/>
+<text x="142" y="1327.1" font-family="Inter, sans-serif" font-size="23" font-weight="600" fill="#152D43" text-anchor="start">Initialization Jobs</text>
+<text x="142" y="1357.2" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">DB migrate + synthetic seed</text>
+<text x="142" y="1379.5" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">MinIO private bucket init</text>
+<path d="M 462 1332 L 489 1332 L 489 1290 L 540 1290" fill="none" stroke="#215DC1" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 7" marker-end="url(#a-blue)"/>
+<rect x="122" y="1432" width="360" height="125" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="122" y="1440" width="6" height="109" rx="3" fill="#087D79" stroke="none" stroke-width="1.5"/>
+<text x="142" y="1463.8" font-family="Inter, sans-serif" font-size="24" font-weight="600" fill="#152D43" text-anchor="start">PostgreSQL 16</text>
+<text x="142" y="1494.2" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">pgvector · TCP :5432</text>
+<text x="142" y="1516.4" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">Forced RLS · StatefulSet ×1</text>
+<text x="142" y="1538.6" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">PVC 5 GiB</text>
+<rect x="497" y="1432" width="360" height="125" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="497" y="1440" width="6" height="109" rx="3" fill="#087D79" stroke="none" stroke-width="1.5"/>
+<text x="517" y="1463.8" font-family="Inter, sans-serif" font-size="24" font-weight="600" fill="#152D43" text-anchor="start">MinIO</text>
+<text x="517" y="1494.2" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">Private S3 · HTTP :9000</text>
+<text x="517" y="1516.4" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">hd-devops-docs · ×1</text>
+<text x="517" y="1538.6" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">PVC 2 GiB</text>
+<rect x="872" y="1432" width="360" height="125" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="872" y="1440" width="6" height="109" rx="3" fill="#087D79" stroke="none" stroke-width="1.5"/>
+<text x="892" y="1463.8" font-family="Inter, sans-serif" font-size="24" font-weight="600" fill="#152D43" text-anchor="start">HAPI FHIR R4</text>
+<text x="892" y="1494.2" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">HTTP :8080/fhir · ×1</text>
+<text x="892" y="1516.4" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">Persistent H2 file</text>
+<text x="892" y="1538.6" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">PVC 2 GiB</text>
+<rect x="1247" y="1432" width="360" height="125" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="1247" y="1440" width="6" height="109" rx="3" fill="#087D79" stroke="none" stroke-width="1.5"/>
+<text x="1267" y="1463.8" font-family="Inter, sans-serif" font-size="24" font-weight="600" fill="#152D43" text-anchor="start">Python AI · ×2</text>
+<text x="1267" y="1494.2" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">FastAPI / Uvicorn :8000</text>
+<text x="1267" y="1516.4" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">Health available</text>
+<text x="1267" y="1538.6" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">Inference HTTP 501</text>
+<path d="M 1078 1318 L 1078 1417 L 302 1417" fill="none" stroke="#087D79" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"  />
+<path d="M 1078 1417 L 1427 1417" fill="none" stroke="#087D79" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"  />
+<path d="M 302 1417 L 302 1424" fill="none" stroke="#087D79" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-teal)"/>
+<path d="M 677 1417 L 677 1424" fill="none" stroke="#087D79" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-teal)"/>
+<path d="M 1052 1417 L 1052 1424" fill="none" stroke="#087D79" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-teal)"/>
+<path d="M 1427 1417 L 1427 1424" fill="none" stroke="#087D79" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-teal)"/>
+<rect x="868.1953125" y="1392" width="379.609375" height="25" rx="4" fill="#F3F9F8" stroke="none" stroke-width="1.5"/>
+<text x="1058" y="1409" font-family="Inter, sans-serif" font-size="18" font-weight="600" fill="#087D79" text-anchor="middle">Private service DNS · backend integrations</text>
+<text x="110" y="1590" font-family="Inter, sans-serif" font-size="18" font-weight="400" fill="#486078" text-anchor="start">ConfigMap + generated Secrets  ·  K3s secret encryption  ·  non-root pods  ·  local-path PVCs  ·  no public SSH / API</text>
+<rect x="1747" y="560" width="986" height="210" rx="15" fill="#FFFFFF" stroke="#CCBFE2" stroke-width="1.8"/>
+<text x="1768" y="594" font-family="Inter, sans-serif" font-size="25" font-weight="600" fill="#7250B5" text-anchor="start">Docker Compose  /  hd-devops</text>
+<rect x="1768" y="613" width="374" height="118" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="1768" y="621" width="6" height="102" rx="3" fill="#7250B5" stroke="none" stroke-width="1.5"/>
+<text x="1788" y="641.0" font-family="Inter, sans-serif" font-size="23" font-weight="600" fill="#152D43" text-anchor="start">Loopback gateway</text>
+<text x="1788" y="671.1" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">API 4000 · Web 4001</text>
+<text x="1788" y="693.3" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">Admin 4002 · Mobile 4003</text>
+<text x="1788" y="715.6" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">Flutter API alias 3000</text>
+<rect x="2190" y="613" width="522" height="118" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="2190" y="621" width="6" height="102" rx="3" fill="#7250B5" stroke="none" stroke-width="1.5"/>
+<text x="2210" y="641.0" font-family="Inter, sans-serif" font-size="23" font-weight="600" fill="#152D43" text-anchor="start">Local application stack</text>
+<text x="2210" y="671.1" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">9 services + 2 initialization Jobs</text>
+<text x="2210" y="693.3" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">Named volumes · isolated networks</text>
+<text x="2210" y="715.6" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">Ignored .env.secrets/ files</text>
+<path d="M 2142 673 L 2182 673" fill="none" stroke="#087D79" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-teal)"/>
+<text x="1768" y="752" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">docker compose up --build  ·  ingress / edge / data / integrations</text>
+<rect x="1747" y="795" width="986" height="822" rx="15" fill="#FFFFFF" stroke="#AD9AD0" stroke-width="1.8"/>
+<text x="1768" y="832" font-family="Inter, sans-serif" font-size="27" font-weight="600" fill="#7250B5" text-anchor="start">Kind cluster  /  hd-devops</text>
+<text x="1768" y="860" font-family="Inter, sans-serif" font-size="20" font-weight="400" fill="#486078" text-anchor="start">Three nodes  ·  1 control plane + 2 workers  ·  reusable Helm chart</text>
+<rect x="1768" y="879" width="944" height="172" rx="12" fill="#F2F8FA" stroke="#B9D6DE" stroke-width="1.5"/>
+<text x="1787" y="910" font-family="Inter, sans-serif" font-size="23" font-weight="600" fill="#087D79" text-anchor="start">Application namespace  /  hd-devops</text>
+<rect x="1787" y="925" width="294" height="110" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="1787" y="933" width="6" height="94" rx="3" fill="#087D79" stroke="none" stroke-width="1.5"/>
+<text x="1807" y="961.3" font-family="Inter, sans-serif" font-size="23" font-weight="600" fill="#152D43" text-anchor="start">Local Traefik</text>
+<text x="1807" y="990.6" font-family="Inter, sans-serif" font-size="18" font-weight="400" fill="#486078" text-anchor="start">Loopback HTTP :8088</text>
+<text x="1807" y="1011.6" font-family="Inter, sans-serif" font-size="18" font-weight="400" fill="#486078" text-anchor="start">web / admin / mobile</text>
+<rect x="2125" y="925" width="567" height="110" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="2125" y="933" width="6" height="94" rx="3" fill="#087D79" stroke="none" stroke-width="1.5"/>
+<text x="2145" y="960.1" font-family="Inter, sans-serif" font-size="23" font-weight="600" fill="#152D43" text-anchor="start">Application workloads</text>
+<text x="2145" y="990.2" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">5 Deployments ×2 · 3 StatefulSets ×1</text>
+<text x="2145" y="1012.5" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">Backend /metrics :9464 · pod stdout/stderr</text>
+<path d="M 2081 980 L 2117 980" fill="none" stroke="#087D79" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-teal)"/>
+<rect x="1768" y="1084" width="944" height="512" rx="12" fill="#F7F3FD" stroke="#AD9AD0" stroke-width="1.6"/>
+<text x="1787" y="1117" font-family="Inter, sans-serif" font-size="24" font-weight="600" fill="#7250B5" text-anchor="start">Monitoring namespace  /  Kind only</text>
+<text x="1787" y="1143" font-family="Inter, sans-serif" font-size="18" font-weight="400" fill="#486078" text-anchor="start">kube-prometheus-stack · private services</text>
+<rect x="1787" y="1160" width="424" height="114" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="1787" y="1168" width="6" height="98" rx="3" fill="#7250B5" stroke="none" stroke-width="1.5"/>
+<text x="1807" y="1196.0" font-family="Inter, sans-serif" font-size="23" font-weight="600" fill="#152D43" text-anchor="start">Infrastructure metrics</text>
+<text x="1807" y="1226.9" font-family="Inter, sans-serif" font-size="20" font-weight="400" fill="#486078" text-anchor="start">Node Exporter · cAdvisor</text>
+<text x="1807" y="1250.3" font-family="Inter, sans-serif" font-size="20" font-weight="400" fill="#486078" text-anchor="start">kube-state-metrics</text>
+<rect x="2268" y="1160" width="424" height="114" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="2268" y="1168" width="6" height="98" rx="3" fill="#B75B22" stroke="none" stroke-width="1.5"/>
+<text x="2288" y="1196.0" font-family="Inter, sans-serif" font-size="23" font-weight="600" fill="#152D43" text-anchor="start">Grafana Alloy</text>
+<text x="2288" y="1226.9" font-family="Inter, sans-serif" font-size="20" font-weight="400" fill="#486078" text-anchor="start">Kubernetes pod discovery</text>
+<text x="2288" y="1250.3" font-family="Inter, sans-serif" font-size="20" font-weight="400" fill="#486078" text-anchor="start">Collect stdout and stderr</text>
+<path d="M 2480 1035 L 2480 1152" fill="none" stroke="#B75B22" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-orange)"/>
+<rect x="2435.0078125" y="1053" width="89.984375" height="25" rx="4" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="2480" y="1070" font-family="Inter, sans-serif" font-size="18" font-weight="600" fill="#B75B22" text-anchor="middle">Pod logs</text>
+<path d="M 2228 1035 L 2228 1321 L 2206 1321" fill="none" stroke="white" stroke-width="10" stroke-linejoin="round"/>
+<path d="M 2228 1035 L 2228 1321 L 2206 1321" fill="none" stroke="#7250B5" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-purple)"/>
+<rect x="2157.2265625" y="1053" width="141.546875" height="25" rx="4" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="2228" y="1070" font-family="Inter, sans-serif" font-size="18" font-weight="600" fill="#7250B5" text-anchor="middle">/metrics :9464</text>
+<path d="M 1999 1274 L 1999 1295" fill="none" stroke="#7250B5" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-purple)"/>
+<rect x="2022" y="1273" width="72.890625" height="24" rx="4" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="2030" y="1289" font-family="Inter, sans-serif" font-size="17" font-weight="600" fill="#7250B5" text-anchor="start">Scrape</text>
+<rect x="1787" y="1301" width="424" height="132" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="1787" y="1309" width="6" height="116" rx="3" fill="#7250B5" stroke="none" stroke-width="1.5"/>
+<text x="1807" y="1336.5" font-family="Inter, sans-serif" font-size="25" font-weight="600" fill="#152D43" text-anchor="start">Prometheus</text>
+<text x="1807" y="1367.2" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">ServiceMonitor · every 15 s</text>
+<text x="1807" y="1389.5" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">Rule: 5xx &gt; 5% for 2 min</text>
+<text x="1807" y="1411.7" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">Guard: &gt;3 requests/min</text>
+<rect x="2268" y="1301" width="424" height="132" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="2268" y="1309" width="6" height="116" rx="3" fill="#B75B22" stroke="none" stroke-width="1.5"/>
+<text x="2288" y="1336.5" font-family="Inter, sans-serif" font-size="25" font-weight="600" fill="#152D43" text-anchor="start">Loki</text>
+<text x="2288" y="1367.2" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">Private log store</text>
+<text x="2288" y="1389.5" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">/loki/api/v1/push</text>
+<text x="2288" y="1411.7" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">Label-based queries</text>
+<path d="M 2480 1274 L 2480 1293" fill="none" stroke="#B75B22" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-orange)"/>
+<rect x="2502" y="1273" width="94.40625" height="24" rx="4" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="2510" y="1289" font-family="Inter, sans-serif" font-size="17" font-weight="600" fill="#B75B22" text-anchor="start">Push logs</text>
+<rect x="1787" y="1474" width="905" height="107" rx="12" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="1.7"/>
+<rect x="1787" y="1482" width="6" height="91" rx="3" fill="#7250B5" stroke="none" stroke-width="1.5"/>
+<text x="1807" y="1508.1" font-family="Inter, sans-serif" font-size="25" font-weight="600" fill="#152D43" text-anchor="start">Grafana dashboard / local port-forward</text>
+<text x="1807" y="1538.9" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">Request rate · P95/P99 latency · 5xx · CPU/memory · availability · searchable Loki logs</text>
+<text x="1807" y="1561.1" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#486078" text-anchor="start">Dashboard JSON exported · alert pending / firing / resolved verified with promtool</text>
+<path d="M 1922 1474 L 1922 1441" fill="none" stroke="#7250B5" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-purple)"/>
+<path d="M 2555 1474 L 2555 1441" fill="none" stroke="#B75B22" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-orange)"/>
+<rect x="1944" y="1444" width="80.671875" height="24" rx="4" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="1952" y="1460" font-family="Inter, sans-serif" font-size="17" font-weight="600" fill="#7250B5" text-anchor="start">PromQL</text>
+<rect x="2577" y="1444" width="68.828125" height="24" rx="4" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="2585" y="1460" font-family="Inter, sans-serif" font-size="17" font-weight="600" fill="#B75B22" text-anchor="start">LogQL</text>
+<rect x="40" y="1663" width="2720" height="182" rx="16" fill="#142F46" stroke="none" stroke-width="1.5"/>
+<text x="68" y="1703" font-family="Inter, sans-serif" font-size="29" font-weight="600" fill="#FFFFFF" text-anchor="start">04   Live verification  /  Task 2.5</text>
+<text x="68" y="1744" font-family="Inter, sans-serif" font-size="32" font-weight="600" fill="#A9E4D5" text-anchor="start">v1.0.0  →  App Version: v1.0.1 - Live Change Verified</text>
+<text x="68" y="1783" font-family="Inter, sans-serif" font-size="23" font-weight="400" fill="#D8E8F3" text-anchor="start">Automatic protected-main rollout · 44/44 HTTP 200 samples during measured window · no manual restart</text>
+<text x="68" y="1814" font-family="Inter, sans-serif" font-size="20" font-weight="400" fill="#BFD0E1" text-anchor="start">Run 50427287054  |  Evidence: phase-4 + phase-5  |  Single node; node-level availability is not guaranteed.</text>
+<text x="1878" y="1704" font-family="Inter, sans-serif" font-size="20" font-weight="600" fill="#D8E8F3" text-anchor="start">FLOW LEGEND</text>
+<path d="M 1879 1737 L 1935 1737" fill="none" stroke="#215DC1" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10 7" marker-end="url(#a-blue)"/>
+<text x="1954" y="1744" font-family="Inter, sans-serif" font-size="20" font-weight="400" fill="#E7F0F6" text-anchor="start">Delivery / control</text>
+<path d="M 2309 1737 L 2365 1737" fill="none" stroke="#087D79" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-teal)"/>
+<text x="2384" y="1744" font-family="Inter, sans-serif" font-size="20" font-weight="400" fill="#E7F0F6" text-anchor="start">Application requests</text>
+<path d="M 1879 1779 L 1935 1779" fill="none" stroke="#7250B5" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-purple)"/>
+<text x="1954" y="1786" font-family="Inter, sans-serif" font-size="20" font-weight="400" fill="#E7F0F6" text-anchor="start">Metrics / queries</text>
+<path d="M 2309 1779 L 2365 1779" fill="none" stroke="#B75B22" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"  marker-end="url(#a-orange)"/>
+<text x="2384" y="1786" font-family="Inter, sans-serif" font-size="20" font-weight="400" fill="#E7F0F6" text-anchor="start">Images / log transport</text>
+<text x="1878" y="1830" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#D8E8F3" text-anchor="start">Monitoring does not collect AWS K3s telemetry.</text>
+<text x="42" y="1880" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#62758A" text-anchor="start">Source: github.com/AbdulRafay300/healthdastaan-devops · docs/architecture-details.md · evidence/phase-4 and phase-5</text>
+<text x="2758" y="1880" font-family="Inter, sans-serif" font-size="19" font-weight="600" fill="#62758A" text-anchor="end">PHASE 2  /  DEPLOYMENT VIEW</text>
+</svg>

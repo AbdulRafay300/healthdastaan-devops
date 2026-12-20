@@ -28,6 +28,10 @@ The Kind node binds only to host loopback port 8088. The Docker Compose services
 
 PostgreSQL, MinIO, FHIR and AI have only ClusterIP services. PostgreSQL, MinIO and FHIR use retained PVCs (5 GiB, 2 GiB, 2 GiB). Do not remove PVCs as part of normal redeployment. Ingress uses local HTTP only and is not a production TLS configuration.
 
+## Component responsibilities
+
+The Helm chart separates stateless application Deployments from the PostgreSQL, MinIO and FHIR StatefulSets. ClusterIP Services provide in-cluster discovery, while Ingress routes the documented local hosts. Readiness and startup probes control rollout availability; liveness probes restart unhealthy containers. PVCs retain state across pod recreation and must not be deleted during routine redeployment.
+
 ## Verification
 
 ```powershell
@@ -41,6 +45,10 @@ The verification scripts are scoped to context `kind-hd-devops` and namespace `h
 See [the executed evidence report](../evidence/phase-2-task-2.3.md). The current successful rollout evidence is [phase-2-task-2.3-rollout-confirmed.csv](../evidence/phase-2-task-2.3-rollout-confirmed.csv).
 
 The isolated monitoring profile is installed separately in namespace `monitoring`; it uses private ClusterIP Services and a local port-forward only. See [Local observability](monitoring.md) and its [verified targets, dashboard, Loki and alert evidence](../evidence/phase-5/verification.md).
+
+For a quick readiness check, use `kubectl -n hd-devops get pods` and `kubectl -n hd-devops rollout status deployment/<name>`. If a pod is not ready, inspect `kubectl -n hd-devops describe pod <pod>` and its logs. `ImagePullBackOff` usually means the image tag is not loaded in Kind or the K3s pull secret/tag is wrong; verify the profile's image settings. For Service or Ingress failures, check `kubectl -n hd-devops get svc,endpoints,ingress` and test the documented readiness URL.
+
+These commands and the `kind-hd-devops` context apply only to local Kind. AWS K3s uses `values-k3s.yaml`, immutable registry tags and the separate [AWS K3s guide](aws-k3s.md); do not apply Kind image-loading or loopback assumptions there.
 
 ## Chart profiles and image tags
 

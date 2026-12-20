@@ -23,7 +23,7 @@ Use this checklist with the [university requirement register](phase-2.md), [rubr
 
 - [x] Root [README](../README.md), [API catalogue](../src/backend/docs/03-api/API_CATALOGUE.md), [OpenAPI JSON](../src/backend/docs/03-api/openapi.json), [Docker](../docker/README.md), [Kubernetes](kubernetes.md), [CI/CD](ci-cd.md), [monitoring](monitoring.md), [AWS](aws-k3s.md), [live update](live-update.md) and [architecture details](architecture-details.md).
 - [x] [Evidence index](../evidence/README.md) and [rubric tracker](phase-2-rubric-tracker.md) identify both successful checks and material limits.
-- [ ] Owner prepares the high-resolution architecture diagram separately using [architecture-details.md](architecture-details.md). No diagram was created in this task.
+- [x] High-resolution architecture diagrams: [end-to-end DevOps architecture](architecture/HealthDastaan_DevOps_Architecture.png) ([PDF](architecture/HealthDastaan_DevOps_Architecture.pdf), [SVG](architecture/HealthDastaan_DevOps_Architecture.svg)) and [high-level delivery design](architecture/HealthDastaan_High_Level.png) ([PDF](architecture/HealthDastaan_High_Level.pdf)), based on [architecture-details.md](architecture-details.md).
 - [ ] Owner records the required unedited 3–5 minute demonstration video. No recording or script was prepared in this task.
 - [ ] Owner performs any remaining MVP demonstration or testing they want to show, including the patient dashboard, and seeks course guidance on the documented admin MFA and AI HTTP 501 limits. No MVP testing was performed in this task.
 

@@ -2,7 +2,7 @@
 {{- $host := .Values.ingress.host | default "localhost" -}}
 {{- $adminHost := .Values.ingress.adminHost | default "admin.localhost" -}}
 {{- $mobileHost := .Values.ingress.mobileHost | default "mobile.localhost" -}}
-{{- $externalPort := .Values.ingress.externalPort | default ":8088" -}}
+{{- $externalPort := .Values.ingress.externalPort -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:

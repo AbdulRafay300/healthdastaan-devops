@@ -91,13 +91,6 @@ PR #3 run 50408997523 passed the three application check jobs and all 11 image g
 
 This project uses synthetic application data for academic demonstration.
 
-## Recorded contributions
-
-- **AbdulRafay300 / Abdul Rafay:** Git history records the DevOps foundation, Kubernetes and AWS implementation, workflow and evidence commits under these author labels, which share one configured email address.
-- **Hassan Zahid:** Git history records the reviewed merges of implementation PR #3 into `development` and promotion PR #4 into protected `main`. The [promotion review](https://github.com/AbdulRafay300/healthdastaan-devops/pull/4) records independent approval.
-
-This lists only contributions visible in this repository's commits and review history; it does not attribute imported application-source work to the reviewers.
-
 ## Repository Isolation
 
 This repository is maintained independently of the original HealthDastaan FYP repositories.
